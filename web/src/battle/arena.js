@@ -106,13 +106,13 @@ export function arena(match, done) {
     const big = Math.min(Wd * .56, (hand.clientHeight * .43) / 1.397), small = Math.min(94, Wd * .235, hand.clientHeight * .125), seen = new Set()
     list.forEach((i, k) => {
       let c = hands.get(i.u)
-      if (!c) { c = h('div', { class: 'hc', role: 'button', 'aria-label': name(i) }, h('img', { src: thumb(i.id), alt: '', draggable: 'false' }), h('span', { class: 'redraw' }, 'Redraw')); c.i = i; const from = (els.get(i.u) || mat.querySelector('.zone[data-w="0"][data-k="deck"]')).getBoundingClientRect(), hb = hand.getBoundingClientRect(); c.style.transform = `translate(${from.left - hb.left}px,${from.top - hb.top}px) scale(${Math.max(20, from.width) / W})`; hands.set(i.u, c); hand.append(c); void c.offsetWidth }
+      if (!c) { c = h('div', { class: 'hc', role: 'button', 'aria-label': name(i) }, h('img', { src: thumb(i.id), alt: '', draggable: 'false' }), h('span', { class: 'redraw' }, 'Redraw'), h('span', { class: 'more', 'aria-hidden': 'true' }, icon('info', 26))); c.i = i; const from = (els.get(i.u) || mat.querySelector('.zone[data-w="0"][data-k="deck"]')).getBoundingClientRect(), hb = hand.getBoundingClientRect(); c.style.transform = `translate(${from.left - hb.left}px,${from.top - hb.top}px) scale(${Math.max(20, from.width) / W})`; hands.set(i.u, c); hand.append(c); void c.offsetWidth }
       let x, y, w, rot, z
       if (up) { const d = k - focus; w = big * (1 - Math.min(.26, Math.abs(d) * .17)); x = Wd / 2 + d * big * .82 - w / 2; y = B - 8 - (big * 1.397 + w * 1.397) / 2 + Math.min(3, Math.abs(d)) * 7; rot = Math.max(-3, Math.min(3, d)) * 3; z = 60 - Math.round(Math.abs(d) * 4) }
       else { const m = k - (n - 1) / 2, gap = n > 1 ? Math.min(small * .96, (Wd - 24 - small) / (n - 1)) : 0; w = small; x = Wd / 2 + m * gap - w / 2; y = B - w * 1.397 * .80 + m * m * 1.6; rot = m * 2.4; z = 40 + k }
       const marked = picking?.kind === 'mulligan' && chosen.includes(i.u); if (marked) y -= up ? 26 : 16
       if (pull?.u === i.u) { const k2 = Math.max(0, Math.min(1, -pull.dy / (hand.clientHeight * .3))); x += pull.dx; y += pull.dy; const nw = w * (1 - k2 * .5); x += (w - nw) / 2; y += (w - nw) * .9; w = nw; rot = 0; z = 90 }
-      c.classList.toggle('now', !!now); c.classList.toggle('marked', marked); c.classList.toggle('dim', !!(picking && ['set', 'first'].includes(picking.kind) && card(i).cost > power(g, ME))); c.style.zIndex = z; c.style.transform = `translate(${x}px,${y}px) rotate(${rot}deg) scale(${w / W})`; seen.add(i.u)
+      c.classList.toggle('now', !!now); c.classList.toggle('marked', marked); c.classList.toggle('mid', up && k === Math.round(focus) && pull?.u !== i.u); c.classList.toggle('dim', !!(picking && ['set', 'first'].includes(picking.kind) && card(i).cost > power(g, ME))); c.style.zIndex = z; c.style.transform = `translate(${x}px,${y}px) rotate(${rot}deg) scale(${w / W})`; seen.add(i.u)
     })
     for (const [u, c] of hands) if (!seen.has(u)) { c.remove(); hands.delete(u) }
     el.classList.toggle('pulling', !!pull); el.style.setProperty('--peek', `${small * 1.12}px`); el.style.setProperty('--over', `${foot + big * 1.397 + 20}px`)
@@ -192,7 +192,24 @@ export function arena(match, done) {
   const nameAsk = a => panel(`Name a card for Attack +${a.n}`, end => { const rows = h('div', { class: 'rows short' }), q = h('input', { type: 'search', placeholder: 'Card name', 'aria-label': 'Card name' }), draw = () => { const seen = new Set(), l = (q.value.trim() ? byName(cards, q.value) : [...g.p[1].pc, ...g.p[1].ab, g.p[1].bz].filter(Boolean).map(card)).filter(c => !seen.has(c.ja) && seen.add(c.ja)).slice(0, 25); rows.replaceChildren(...(l.length ? l.map(c => h('button', { class: 'pick-row', onclick: () => end(c.id) }, h('img', { src: thumb(c.id), alt: '' }), h('div', {}, h('b', {}, c.name)))) : [h('p', { class: 'quiet' }, 'Type a name to search.')])) }; q.oninput = draw; draw(); return [h('p', { class: 'quiet' }, '1 random card from the CPU\'s hand is revealed. The whole name has to match, with the song.'), q, rows] })
   const keep = a => panel('Keep your Character?', end => [h('p', {}, `Moon reflected on the water lets you leave ${name(a.i)} out and keep the Character you have.`), h('div', { class: 'row end' }, button('Keep the old one', () => end(true)), button('Swap in the new one', () => end(false), 'main'))])
   const sort = a => panel('Put these back on top of their deck', end => { let got = []; const tiles = a.from.map(i => { const t = h('button', { class: 'pic', 'aria-label': name(i), onclick: () => { got = got.includes(i.u) ? got.filter(u => u !== i.u) : [...got, i.u]; draw() } }, h('img', { src: thumb(i.id), alt: '' }), h('span', { class: 'own' })); t.u = i.u; return t }), ok = h('button', { class: 'btn main', onclick: () => end(got) }, 'Done'), draw = () => { ok.disabled = got.length < a.from.length; tiles.forEach(t => { const k = got.indexOf(t.u); t.lastChild.textContent = k < 0 ? '' : k ? k + 1 : 'Top'; t.lastChild.hidden = k < 0 }) }; draw(); return [h('p', { class: 'quiet' }, 'Tap them in order. The first is what the CPU draws next.'), h('div', { class: 'grid' }, tiles), h('div', { class: 'row end' }, ok)] })
-  const reply = a => ({ set: setAsk, first: setAsk, mulligan, pick, order: orderAsk, number, time, name: nameAsk, keep, sort })[a.kind](a)
+  /** A Character is out and a new one was set: drag it to the middle to swap, or to the pile it belongs in. */
+  const swapAsk = a => new Promise(r => {
+    const c = card(a.i), old = card(a.out), pile_ = i => i.power ? 'pc' : 'ab', to = pile_(c), label = { pc: 'Power Charger', ab: 'Abyss' }
+    const mark = (k, text) => { const s = spot(ME, k), wide = k === 'pc' ? 104 : s.w; const m = h('div', { class: 'drop-spot', style: `left:${s.x}px;top:${s.y}px;width:${wide}px;height:${s.h}px` }, h('b', {}, text)); mat.append(m); return m }
+    const spots = [[mark('bz', 'Swap'), true], [mark(to, to === 'pc' ? 'Send to Power' : 'Send to Abyss'), false]], n = node(a.i, ME); n.classList.add('ask'); let held = null, lifted = null
+    const end = v => { spots.forEach(([m]) => m.remove()); lifted?.remove(); n.classList.remove('ask', 'away'); n.onpointerdown = n.onpointermove = n.onpointerup = n.onpointercancel = null; acts.replaceChildren(); say.replaceChildren(); r(v) }
+    /** The marked place under the finger, or the nearest one close by. */
+    const near = e => { let best = null, d = 46; for (const [m, v] of spots) { const b = m.getBoundingClientRect(), x = Math.max(b.left - e.clientX, 0, e.clientX - b.right), y = Math.max(b.top - e.clientY, 0, e.clientY - b.bottom), q = Math.hypot(x, y); if (q < d) { d = q; best = [m, v] } } return best }
+    n.onpointerdown = e => { e.stopPropagation(); n.setPointerCapture(e.pointerId); held = [e.clientX, e.clientY]; cam.moved = false }
+    n.onpointermove = e => {
+      if (!held) return; if (!lifted) { if (Math.hypot(e.clientX - held[0], e.clientY - held[1]) < 8) return; cam.moved = true; lifted = h('img', { class: 'lifted', src: thumb(a.i.id), alt: '' }); el.append(lifted); n.classList.add('away'); sfx.slide(); buzz(8) }
+      const b = el.getBoundingClientRect(); lifted.style.transform = `translate(${e.clientX - b.left - 42}px,${e.clientY - b.top - 74}px)`; const over = near(e); spots.forEach(([m]) => m.classList.toggle('on', m === over?.[0]))
+    }
+    n.onpointerup = n.onpointercancel = e => { if (!held) return; held = null; if (!lifted) return; const over = e.type === 'pointerup' && near(e); if (over) { buzz(16); sfx.flip(); return end(over[1]) } lifted.remove(); lifted = null; n.classList.remove('away'); spots.forEach(([m]) => m.classList.remove('on')) }
+    say.replaceChildren(h('p', { class: 'tip' }, `Drag ${c.name} to the middle to swap, or to your ${label[to]}. If you swap, ${old.name} goes to your ${label[pile_(old)]}.`))
+    acts.replaceChildren(button(to === 'pc' ? 'Send to Power' : 'Send to Abyss', () => end(false)), button('Swap', () => end(true), 'main'))
+  })
+  const reply = a => ({ swap: swapAsk, set: setAsk, first: setAsk, mulligan, pick, order: orderAsk, number, time, name: nameAsk, keep, sort })[a.kind](a)
   const cpu = async a => { if (a.kind !== 'set' && a.kind !== 'first') return answer(a, g); await wait(260); const u = think(g, 1, a.kind === 'set' ? a.max : 1, match.level, lookDecks); return a.kind === 'set' ? u : u[0] }
 
   // What happened.
@@ -206,7 +223,7 @@ export function arena(match, done) {
       for (const w of [0, 1]) line(`${who(w)} set ${(e.first ? [g.p[w].bz] : [g.p[w].a, g.p[w].b]).filter(Boolean).map(name).join(' and ')}`); await wait(850) },
     async clock(e) { const was = nightAt(e.from); for (const p of e.path) { clockAt(medal, p); sfx.tick(); await wait(e.path.length > 9 ? 55 : 95) } paint(); line(`Clock moves to ${spaceName(e.to)}`); if (was !== nightAt(e.to)) await say1(nightAt(e.to) ? 'Night falls' : 'Day breaks', '', 620, 'shout'); else await wait(150) },
     async enter(e) { place(); await wait(280) }, async area(e) { place(); await wait(280) }, async move(e) { place(); await wait(190) }, async gone(e) { place(); await wait(220) }, async return() { place(); await wait(300) },
-    async draw(e) { place(); sfx.slide(); await wait(150) }, async kept(e) { line(`${who(e.w)} kept the old Character`) },
+    async draw(e) { place(); sfx.slide(); await wait(150) }, async sent(e) { line(`${who(e.w)} sent ${name(e.i)} away without swapping`); if (e.w) await say1('CPU keeps its Character', `${name(e.i)} goes to ${card(e.i).power ? 'Power' : 'the Abyss'}`, 900, 'them') }, async kept(e) { line(`${who(e.w)} kept the old Character`) },
     async ends(e) { pop(node(e.i), 'Ends', 'bad'); line(`${name(e.i)} ends`); await wait(420) },
     async weak(e) { pop(node(e.i), `Needs ✦${e.need}`, 'bad'); line(`${name(e.i)} has too little Power`); await wait(650) }, async negated(e) { pop(node(e.i), 'Negated', 'bad'); line(`${name(e.i)} is negated`); await wait(650) }, async negate(e) { await say1(`${e.w ? "The CPU's" : 'Your'} Enchants are negated`, '', 800) },
     async fx(e) { const n = node(e.i, e.w); n.classList.add('glow'); line(`${who(e.w)}: ${name(e.i)}`); await say1(name(e.i), card(e.i).effect.split('\n')[0], 1250, e.w ? 'them' : 'me'); n.classList.remove('glow') },
@@ -225,7 +242,7 @@ export function arena(match, done) {
     match.g = g; state.match = match; save(); place(); await wait(200)
     if (!g.turn && !match.flipped) { const now = g; await flipCoin(el, g.night === ME, () => fast); if (gone || g !== now) return; match.flipped = true; save() }
     while (!gone && g.over === null) {
-      const now = g, it = playTurn(g); autoOrder = false; let s = it.next()
+      g.free = state.free; const now = g, it = playTurn(g); autoOrder = false; let s = it.next()
       while (!s.done) {
         const v = s.value; let a; if (v.t === 'ask') a = await (v.who === ME ? reply(v) : cpu(v)); else await show[v.e](v)
         if (gone || g !== now) return; s = it.next(a)
@@ -234,7 +251,7 @@ export function arena(match, done) {
     }
     if (!gone) result()
   }
-  const clear = () => { el.querySelectorAll('.panel,.result,.coin').forEach(x => x.remove()); for (const n of [...els.values(), ...hands.values()]) n.remove(); els.clear(); hands.clear(); up = false; pull = null; log.length = 0; chosen = []; picking = null; acts.replaceChildren(); say.replaceChildren(); banner.classList.remove('in') }
+  const clear = () => { el.querySelectorAll('.panel,.result,.coin,.drop-spot,.lifted').forEach(x => x.remove()); for (const n of [...els.values(), ...hands.values()]) n.remove(); els.clear(); hands.clear(); up = false; pull = null; log.length = 0; chosen = []; picking = null; acts.replaceChildren(); say.replaceChildren(); banner.classList.remove('in') }
   const fresh = cpuToo => { if (cpuToo) match.cpu = cpuDeck(match.level); match.flipped = false; g = newMatch([match.mine.ids, match.cpu.ids], (Math.random() * 2 ** 31) | 0); clear(); play() }
   function result() {
     state.match = null; const won = g.over === ME; save(); won ? sfx.win() : sfx.lose(); buzz(won ? 120 : 40)
@@ -254,4 +271,4 @@ export function arena(match, done) {
 const help = () => sheet('How a turn works', () => h('ol', { class: 'scroll steps' }, [
   'Both players set cards face down: 1 if you won the last battle or drew, 1 or 2 if you lost.', 'Cards turn over, and the clock moves by all their clock numbers added up.', 'A new Character replaces the one in your Battle Zone. A new Area Enchant replaces the old one. If you set two, slot A is the one used.',
   'Effects happen, first for the side the clock is on. A card works only if your Power is at least its Power Cost. Power is not used up.', 'Characters fight with their Night or Day Attack. The lower one loses the difference as HP. A Character you can\'t pay for has 0 Attack.',
-  'Used cards go to the Power Charger if they have Send to Power (✦), or to the Abyss if not. You draw as many cards as you set.', 'You lose at 0 HP, or when you have to draw and can\'t.'].map(t => h('li', {}, t))))
+  'Used cards go to the Power Charger if they have Send to Power (✦), or to the Abyss if not. You draw as many cards as you set.', state.free ? 'House rule: with a Character out, you may send a new one to your Power Charger or Abyss instead of swapping it in. Officially it always swaps in. You can change this in Settings.' : 'A new Character always swaps in.', 'You lose at 0 HP, or when you have to draw and can\'t.'].map(t => h('li', {}, t))))

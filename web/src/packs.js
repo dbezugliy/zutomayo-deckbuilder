@@ -3,7 +3,7 @@ import { cards, state, save, buzz } from './store.js'
 import { SETS, NEXT, BOX, openPack, openBox } from './rules.js'
 import { h, iconButton, button, layer } from './ui.js'
 import { FoilCard, full, thumb, image, still } from './foil.js'
-import { view } from './viewer.js'
+import { view, explain } from './viewer.js'
 import { sfx } from './sound.js'
 
 const LIGHT = { N: ['#cfe0ff', [.3, .4, .6]], R: ['#7fd0ff', [.2, .7, 1]], SR: ['#c58bff', [.7, .35, 1]], UR: ['#ffd24a', [1, .72, .15]], SE: ['#ff6fb5', [1, .3, .7]] }
@@ -200,7 +200,7 @@ function opening(set, done, inBox) {
     const make = () => { const f = new FoilCard({ size: SIZE, zoom: false, onDrag: (dx, dy, e) => pull(f, dx, dy, e) }); f.fixed = true; f.idle = false; f.glide = .16; f.el.setAttribute('aria-label', 'Card'); f.el.addEventListener('pointerup', () => drop(f)); f.el.addEventListener('pointercancel', () => drop(f)); return f }
     foil = make(); const peek = h('div', { class: 'peek' }), reveal = h('div', { class: 'reveal behind' }, peek, foil.el), sr = stage.getBoundingClientRect(), pr = wrap.getBoundingClientRect(); stage.insertBefore(reveal, holder)
     const cardH = sr.height * Math.min(1, sr.width / sr.height / .7157) * SIZE, cardW = cardH * .7157; Object.assign(peek.style, { width: `${cardW}px`, height: `${cardH}px` }); foil.el.style.zIndex = 11
-    const tag = () => { const c = pulled[n]; label.replaceChildren(h('b', {}, c.name), h('span', { class: 'r' + c.rarity }, c.rarity), ...(fresh[n] ? [h('em', {}, 'New')] : [])); label.classList.add('in') }
+    const tag = () => { const c = pulled[n]; label.replaceChildren(h('b', {}, c.name), h('span', { class: 'r' + c.rarity }, c.rarity), ...(fresh[n] ? [h('em', {}, 'New')] : []), iconButton('info', `What ${c.name} does`, () => explain(c))); label.classList.add('in') }
     /** Gets the next card ready, out of sight, and the borders of all that are left. */
     function lay() { const c = pulled[n + 1]; under.el.style.visibility = 'hidden'; under.level(); under.x = under.y = under.rz = under.rx = under.ry = 0; under.z = 1; under.ready = 0; if (c) under.show(c); peek.replaceChildren(...pulled.slice(n + 1).map((c, k) => h('img', { src: full(c.id), alt: '', style: `z-index:${9 - k}`, class: RARE.includes(c.rarity) ? 'rare' : '' }))) }
     let hx = 0, hy = 0, track = []
@@ -208,21 +208,23 @@ function opening(set, done, inBox) {
     /** Finger speed over the last moments, in pixels per millisecond. */
     const pace = () => { const now = performance.now(), t = track.filter(q => now - q[2] < 90); if (t.length < 2) return 0; const a = t[0], b = t.at(-1); return Math.hypot(b[0] - a[0], b[1] - a[1]) / Math.max(8, b[2] - a[2]) }
     function pull(f, dx, dy) {
-      if (busy || f !== foil || !foil.fixed) return; hx += dx; hy += dy; track.push([hx, hy, performance.now()]); hint.classList.add('gone')
+      if (busy || f !== foil) return; hx += dx; hy += dy; track.push([hx, hy, performance.now()]); if (!foil.fixed) return; hint.classList.add('gone')
       const d = Math.hypot(hx, hy) || 1, ux = hx / d, uy = hy / d; if (d > 46 && pace() > .75) return next([ux, uy])
       // Held back: however far a slow finger goes, the card gives only this much.
       const give = 13 * Math.tanh(d / 70), u = 2 / sr.height; foil.glide = .5; foil.X = ux * give * u; foil.Y = -uy * give * u; foil.rz = -ux * give * .0011; peek.classList.add('on'); [...peek.children].forEach((i, k) => { i.style.transform = `translate(${-ux * give * (k * .48 - .1)}px,${-uy * give * (k * .48 - .1)}px)` })
     }
-    function drop(f) { if (f !== foil || !foil.fixed || busy) return; const d = Math.hypot(hx, hy), fast = pace(); d > 26 && fast > .42 ? next([hx / d, hy / d]) : settle() }
+    function drop(f) { if (f !== foil || busy) return; const d = Math.hypot(hx, hy), fast = pace(); if (!foil.fixed) { const dir = [hx / (d || 1), hy / (d || 1)]; hx = hy = 0; track = []; if (d > 70 && fast > .7) leave(dir); return } d > 26 && fast > .42 ? next([hx / d, hy / d]) : settle() }
     async function next(dir = [-1, 0]) {
       if (busy || over || n >= pulled.length - 1) return; busy = true; settle(); label.classList.remove('in'); sfx.slide(); buzz(8); n++; const c = pulled[n], rare = RARE.includes(c.rarity)
       const gone = foil; gone.glide = .19; gone.X = dir[0] * 2.6; gone.Y = -dir[1] * 2.6; gone.rz = -dir[0] * .4; gone.el.style.zIndex = 12; peek.firstChild?.remove()
       foil = under; under = gone; foil.el.style.zIndex = 11; foil.el.style.visibility = ''
       if (rare) shine(c); await wait(rare ? 620 : 210); if (over) return; if (n < pulled.length - 1) lay(); else gone.el.style.visibility = 'hidden'; arrive()
     }
+    /** The last card goes the same way: a quick swipe and we are done with this pack. */
+    async function leave(dir) { busy = true; foil.fixed = true; foil.glide = .19; foil.X = dir[0] * 2.6; foil.Y = -dir[1] * 2.6; foil.rz = -dir[0] * .4; label.classList.remove('in'); hint.classList.add('gone'); sfx.slide(); buzz(8); await wait(240); finish() }
     function arrive() {
       const c = pulled[n], end = n === pulled.length - 1; tag(); if (c.rarity === 'R') { foil.flash = .3; fx.burst(innerWidth / 2, innerHeight / 2, 12, [LIGHT.R[0], '#fff'], 6, 5); sfx.good() }
-      if (end) { foil.fixed = false; foil.idle = true; hint.textContent = 'Drag the card to turn it in the light'; stage.classList.add('last'); skip.textContent = inBox ? 'Back to the box' : 'Results' } else hint.textContent = 'Swipe to the next card'
+      if (end) { foil.fixed = false; foil.idle = true; hint.textContent = 'Drag slowly to turn it. Swipe it away to go on.'; stage.classList.add('last'); skip.textContent = inBox ? 'Back to the box' : 'Results' } else hint.textContent = 'Swipe to the next card'
       busy = false; hint.classList.remove('gone')
     }
     /** The good card: it swings into place while a white glare wipes across it, and the light comes up behind. */

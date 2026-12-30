@@ -31,6 +31,7 @@ export function answer(a, g) {
     case 'number': return (better(g, w, Array.from({ length: a.max + 1 }, (_, n) => (g.pos + n) % SPACES)) - g.pos + SPACES) % SPACES
     case 'time': return better(g, w, [0, 9, 3, 6, 12, 15])
     case 'keep': return !!g.p[w].bz && attack(g, w) > (isNight(g) ? card(a.i).night : card(a.i).day) + 30
+    case 'swap': { const c = card(a.i), now = isNight(g), worthNew = c.cost <= pow ? (now ? c.night : c.day) + (c.effect ? 18 : 0) : 0; return worthNew + card(a.out).power * 7 >= attack(g, w) + c.power * 7 }
     case 'name': { const seen = g.p[1 - w]; const l = [...seen.pc, ...seen.ab, seen.bz].filter(Boolean); return (l[Math.floor(rand(g) * l.length)] || g.p[w].hand[0] || { id: '1st_65' }).id }
     case 'sort': return u([...a.from].sort((x, y) => worth(card(x), power(g, 1 - w)) - worth(card(y), power(g, 1 - w))))
     case 'mulligan': { const h = g.p[w].hand; if (h.some(i => card(i).kind === 'Character' && !card(i).cost)) return u(h.filter(i => card(i).cost > 4 || mustPay(i))); return u(h.filter(i => card(i).cost > 1 || !card(i).power)) }

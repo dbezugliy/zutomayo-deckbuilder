@@ -1,5 +1,5 @@
 // One card up close: turn it in the light, zoom in, read what it does.
-import { h, layer, iconButton, attr, stars, orbit } from './ui.js'
+import { h, layer, sheet, iconButton, attr, stars, orbit } from './ui.js'
 import { FoilCard, thumb } from './foil.js'
 import { SETS, code } from './rules.js'
 import { own } from './browse.js'
@@ -13,6 +13,8 @@ export function details(c) {
     c.note && h('div', { class: 'errata' }, h('h3', {}, 'About the text'), h('p', {}, c.note)),
     h('dl', { class: 'facts' }, [['Type', c.kind], ['Attribute', c.attr], ['Rarity', c.rarity], c.promo ? ['Series', c.series] : ['Set', `${c.set} · ${SETS[c.set - 1].name}`], c.when && ['Given out', c.when], c.place && ['Where', c.place], ['Number', code(c)], c.song && ['Song', c.song === c.songJa ? c.song : `${c.song} · ${c.songJa}`], c.artist && ['Illustrator', c.artist], c.how && ['Note', c.how]].filter(Boolean).map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, b))))]
 }
+/** What a card does, on a panel over whatever is showing. */
+export const explain = c => sheet(c.name, () => h('div', { class: 'scroll explain' }, details(c).filter(Boolean).slice(1)))
 /** extra(card) may add a stepper for the deck being edited. */
 export function view(card, list = [card], extra) {
   const foil = new FoilCard({ size: .9, onTap: () => el.classList.toggle('alone') })

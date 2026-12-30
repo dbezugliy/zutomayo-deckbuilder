@@ -216,7 +216,7 @@ export class FoilCard {
       if (on.size === 2 && this.canZoom) { this.Z = Math.max(1, Math.min(4.5, startZ * spread() / gap)); this.X += dx / el.clientHeight; this.Y -= dy / el.clientHeight; this.bound() }
       else if (on.size === 1 && this.Z > 1.05) { this.X += dx * 2 / el.clientHeight; this.Y -= dy * 2 / el.clientHeight; this.bound() }
       else if (this.fixed) this.onDrag?.(dx, dy, e)
-      else if (on.size === 1) { this.ty = Math.max(-1.05, Math.min(1.05, this.ty + dx * .0062)); this.tx = Math.max(-.85, Math.min(.85, this.tx + dy * .0062)) }
+      else if (on.size === 1) { this.ty = Math.max(-1.05, Math.min(1.05, this.ty + dx * .0062)); this.tx = Math.max(-.85, Math.min(.85, this.tx + dy * .0062)); this.onDrag?.(dx, dy, e) }
     })
     const up = e => {
       if (!on.delete(e.pointerId)) return

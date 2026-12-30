@@ -146,3 +146,16 @@ test('random matches with random decks always finish', () => {
   }
   console.log('# endings', JSON.stringify(ends), 'average turns', (turns / 1500).toFixed(1))
 })
+
+test('house rule: with a Character out, a new one may be sent away at once instead (officially it must swap in, 5.2.5)', () => {
+  const set = (free, answer) => { const g = board({ bz: '1st_1', pc: P(5), hand: [VAN] }, { bz: VAN, hand: ['1st_81'] }); g.free = free; let asked = 0; const log = play(g, [VAN], ['1st_81'], v => { if (v.kind === 'swap') { asked++; return answer } }); return { g, log, asked } }
+  const off = set(false, false); assert.equal(off.asked, 0); assert.equal(off.g.p[0].bz.id, VAN); assert.ok(off.g.p[0].ab.some(i => i.id === '1st_1'), 'the old one leaves')
+  const kept = set(true, false); assert.equal(kept.asked, 1); assert.equal(kept.g.p[0].bz.id, '1st_1'); assert.equal(kept.g.p[0].pc.length, 6, 'the new one has SEND TO POWER'); assert.ok(!kept.log.some(e => e.e === 'enter' && e.w === 0))
+  const sent = kept.log.findIndex(e => e.e === 'sent'), fight = kept.log.findIndex(e => e.e === 'battle'); assert.ok(sent >= 0 && sent < fight, 'before the battle')
+  assert.equal(set(true, true).g.p[0].bz.id, VAN)
+})
+test('house rule: with no Character out there is nothing to choose, and whole matches still end', async () => {
+  const g = board({ hand: [VAN] }, { bz: VAN, hand: ['1st_81'] }); g.free = true; let asked = 0; play(g, [VAN], ['1st_81'], v => { if (v.kind === 'swap') asked++ }); assert.equal(asked, 0); assert.equal(g.p[0].bz.id, VAN)
+  const { answer, buildDeck, THEMES } = await import('../src/battle/ai.js')
+  for (let n = 0; n < 60; n++) { const m = newMatch([buildDeck(cards, THEMES[n % THEMES.length]), buildDeck(cards, THEMES[(n * 5 + 1) % THEMES.length])], n); m.free = true; let t = 0; while (m.over === null && t++ < 60) run(m, a => a.kind === 'set' ? m.p[a.who].hand.slice(0, a.max).map(i => i.u) : a.kind === 'first' ? m.p[a.who].hand[0].u : answer(a, m)); assert.notEqual(m.over, null); for (const p of m.p) assert.equal(p.deck.length + p.hand.length + p.pc.length + p.ab.length + ['bz', 'a', 'b', 'c'].filter(k => p[k]).length + (p.extra?.length || 0) <= 20, true) }
+})

@@ -20,7 +20,7 @@ Or without a computer: on GitHub, open Actions, Android release, Run workflow, a
 ## Where things are
 
 - `data/`: the official Japanese card data, English names (as printed), English effects, errata. After a change run `python3 tools/build_cards.py` and `python3 tools/build_skill.py`.
-- `web/src/battle/engine.js`: the rules of a match. `conditions.js` reads the regular effects from their English text, `ai.js` is the computer player, `arena.js` the screen, `coin.js` the coin flip (the Chronos Medal, with its logo and words taken from photos of a real one).
+- `web/src/battle/engine.js`: the rules of a match. It follows the official rules, with one house rule that Settings can turn off: a new Character may be sent away instead of swapped in (`g.free`). `conditions.js` reads the regular effects from their English text, `ai.js` is the computer player, `arena.js` the screen, `coin.js` the coin flip (the Chronos Medal, with its logo and words taken from photos of a real one).
 - `web/src/foil.js`: the card shader. Every set has its own foils; `FOILS` lists them, matched to photos of real cards. `lean.js`: tilting the phone. `packs.js`: opening packs and boxes. `rulebook.js`: the rules, read from the skill's text. `browse.js`, `gallery.js`, `decks.js`, `viewer.js`: the rest.
 - `web/src/promos.json`: limited cards, for the gallery only. They never go into decks or matches.
 - `web/src/my-cards.json`: the cards the app starts with as owned.

@@ -322,7 +322,14 @@ function* turn(g) {
   for (const w of order(g)) if (areaOn(g, 1 - w, '3rd_55')) for (const k of ['a', 'b']) { const i = g.p[w][k]; if (i && card(i).kind === 'Area Enchant') { g.p[w][k] = null; yield* discard(g, w, i, k) } }
   // Characters.
   for (const w of order(g)) {
-    const p = g.p[w], k = p.a && card(p.a).kind === 'Character' ? 'a' : p.b && card(p.b).kind === 'Character' ? 'b' : null; if (!k) continue
+    const p = g.p[w]; let k = null
+    for (const s of ['a', 'b']) {
+      const i = p[s]; if (!i || card(i).kind !== 'Character') continue
+      // House rule, off in official play: with a Character already out, its player may send the new one away instead.
+      if (g.free && p.bz && (yield { t: 'ask', kind: 'swap', who: w, i, out: p.bz }) === false) { p[s] = null; yield ev('sent', { w, i }); yield* discard(g, w, i, s); continue }
+      k = s; break
+    }
+    if (!k) continue
     const moon = [p.a, p.b].find(i => i && fxOf(i) === '2nd_62')
     if (moon && power(g, w) >= card(moon).cost && (yield { t: 'ask', kind: 'keep', who: w, i: p[k] })) { yield ev('kept', { w }); continue }
     const out = p.bz; p.bz = p[k]; p[k] = null; p.t.newChar = true; p.t.out = out; yield ev('enter', { w, i: p.bz, out })
