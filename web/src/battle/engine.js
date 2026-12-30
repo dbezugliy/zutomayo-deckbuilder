@@ -23,11 +23,14 @@ export function shuffle(g, a) { for (let i = a.length - 1; i > 0; i--) { const j
 const turnState = () => ({ ops: [], flip: false, reduce: 0, reduced: 0, unreducible: false, costMod: 0, attr: null, negated: false, out: null, newChar: false, played: 0, area: false, toAbyss: false, charToPc: false, hit: 0, end: [] })
 const player = () => ({ hp: 100, deck: [], hand: [], bz: null, a: null, b: null, c: null, pc: [], ab: [], limit: 1, prev: null, t: turnState() })
 
-/** decks: two lists of 20 card ids. Player 0 is the person. */
-export function newMatch(decks, seed, night) {
-  const g = { r: seed | 0, turn: 0, pos: 0, start: 0, n2d: false, d2n: false, wide: false, over: null, why: '', night: 0, p: [player(), player()] }
-  let u = 0; decks.forEach((d, i) => { g.p[i].deck = shuffle(g, d.map(id => ({ u: ++u, id }))) })
-  g.night = night ?? (rand(g) < .5 ? 0 : 1)
+/** The players in the order questions are asked. In a match between two phones each phone sees its own player as
+ *  player 0, so on the second phone they are the other way round. Going by seat keeps both in step. */
+const seats = g => g.seat ? [1, 0] : [0, 1]
+/** decks: two lists of 20 card ids. Player 0 is the person holding this phone. */
+export function newMatch(decks, seed, night, seat = 0) {
+  const g = { r: seed | 0, turn: 0, pos: 0, start: 0, n2d: false, d2n: false, wide: false, over: null, why: '', night: 0, seat, p: [player(), player()] }
+  let u = 0; for (const i of seats(g)) g.p[i].deck = shuffle(g, decks[i].map(id => ({ u: ++u, id })))
+  g.night = night ?? seats(g)[rand(g) < .5 ? 0 : 1]
   for (const p of g.p) p.hand = p.deck.splice(0, 5)
   return g
 }
@@ -290,13 +293,13 @@ function begin(g) { g.turn++; g.start = g.pos; g.n2d = g.d2n = g.wide = false; f
 
 /** Turn 1, with the redraw and the first card. */
 function* opening(g) {
-  for (const w of [0, 1]) {
+  for (const w of seats(g)) {
     const p = g.p[w], back = yield { t: 'ask', kind: 'mulligan', who: w }; const out = p.hand.filter(i => back?.includes(i.u))
     if (out.length) { for (const i of out) take(p.hand, i); p.hand.push(...p.deck.splice(0, out.length)); p.deck.push(...out); shuffle(g, p.deck); yield ev('redraw', { w, n: out.length }) }
   }
   begin(g); const first = []
-  for (const w of [0, 1]) { const u = yield { t: 'ask', kind: 'first', who: w }; const p = g.p[w]; first[w] = take(p.hand, p.hand.find(i => i.u === u) || p.hand[0]); p.t.played = 1; p.t.clock = card(first[w]).clock }
-  for (const w of [0, 1]) g.p[w].bz = first[w]
+  for (const w of seats(g)) { const u = yield { t: 'ask', kind: 'first', who: w }; const p = g.p[w]; first[w] = take(p.hand, p.hand.find(i => i.u === u) || p.hand[0]); p.t.played = 1; p.t.clock = card(first[w]).clock }
+  for (const w of seats(g)) g.p[w].bz = first[w]
   yield ev('reveal', { first: true })
   for (const w of order(g)) { const p = g.p[w]; if (card(p.bz).kind === 'Character') p.t.newChar = true; else { const i = p.bz; p.bz = null; yield* discard(g, w, i, 'bz') } }
   yield* advance(g, g.p[0].t.clock + g.p[1].t.clock, 'cards')
@@ -304,12 +307,12 @@ function* opening(g) {
 }
 function* turn(g) {
   begin(g); const plan = []
-  for (const w of [0, 1]) {
+  for (const w of seats(g)) {
     const p = g.p[w]; if (!p.hand.length) { plan[w] = []; continue }
     const got = yield { t: 'ask', kind: 'set', who: w, max: Math.min(p.limit, p.hand.length) }
     plan[w] = [...new Set(got || [])].map(u => p.hand.find(i => i.u === u)).filter(Boolean).slice(0, p.limit); if (!plan[w].length) plan[w] = [p.hand[0]]
   }
-  for (const w of [0, 1]) { const p = g.p[w]; for (const i of plan[w]) take(p.hand, i); [p.a = null, p.b = null] = plan[w]; p.t.played = plan[w].length; p.t.area = plan[w].some(i => card(i).kind === 'Area Enchant') }
+  for (const w of seats(g)) { const p = g.p[w]; for (const i of plan[w]) take(p.hand, i); [p.a = null, p.b = null] = plan[w]; p.t.played = plan[w].length; p.t.area = plan[w].some(i => card(i).kind === 'Area Enchant') }
   yield ev('reveal', {})
   for (const w of order(g)) for (const id of ['3rd_97', '3rd_103']) if (areaOn(g, w, id)) {
     const x = g.p[1 - w].deck[0]; if (!x) continue
@@ -317,7 +320,7 @@ function* turn(g) {
     if (id === '3rd_97' ? card(x).cost >= 6 : card(x).power) yield* leave(g, w, 'pc'); else if (id === '3rd_103') add(g, w, 30)
   }
   const ones = areaOn(g, 0, '3rd_61') || areaOn(g, 1, '3rd_61')
-  for (const w of [0, 1]) g.p[w].t.clock = plan[w].reduce((a, i) => a + (card(i).kind === 'Character' && areaOn(g, 1 - w, '2nd_5') ? 0 : ones ? 1 : card(i).clock), 0)
+  for (const w of seats(g)) g.p[w].t.clock = plan[w].reduce((a, i) => a + (card(i).kind === 'Character' && areaOn(g, 1 - w, '2nd_5') ? 0 : ones ? 1 : card(i).clock), 0)
   yield* advance(g, g.p[0].t.clock + g.p[1].t.clock, 'cards')
   for (const w of order(g)) if (areaOn(g, 1 - w, '3rd_55')) for (const k of ['a', 'b']) { const i = g.p[w][k]; if (i && card(i).kind === 'Area Enchant') { g.p[w][k] = null; yield* discard(g, w, i, k) } }
   // Characters.
@@ -348,3 +351,10 @@ export function* playTurn(g) { try { yield* g.turn ? turn(g) : opening(g); yield
 
 /** Runs a turn without a screen. answer(ask, g) decides for both players. */
 export function run(g, answer) { const it = playTurn(g); let s = it.next(); while (!s.done) s = it.next(s.value.t === 'ask' ? answer(s.value, g) : undefined); return g }
+
+/** A short sum of the whole match, the same on both phones as long as they agree. */
+export function checksum(g) {
+  const u = l => l.map(i => i.u).join(), one = i => i ? i.u : 0
+  const all = JSON.stringify([g.r, g.turn, g.pos, seats(g).map(w => { const p = g.p[w]; return [p.hp, u(p.deck), u(p.hand), u(p.pc), u(p.ab), one(p.bz), one(p.c), p.limit, g.night === w, g.over === w] })])
+  let h = 5381; for (let i = 0; i < all.length; i++) h = (h * 33 ^ all.charCodeAt(i)) >>> 0; return h
+}

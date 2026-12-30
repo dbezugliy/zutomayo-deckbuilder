@@ -1,0 +1,18 @@
+# Plays real matches over the public relays that online play uses, to see whether each one works and how fast it is.
+name: Online check
+on:
+  workflow_dispatch:
+  push:
+    paths: [web/src/battle/relay.js, web/test/live.mjs, .github/workflows/online-check.yml]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node web/test/live.mjs
