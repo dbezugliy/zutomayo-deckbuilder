@@ -1,0 +1,38 @@
+# ZTMY Decks
+
+A deck builder for ZUTOMAYO CARD on Android: every card of sets 1 to 4 in English, deck building from all cards or only your own, battles against a computer player, and booster packs to tear open for fun. Works offline; the app has no internet permission.
+
+Fan-made. Cards and art © ZUTOMAYO.
+
+## Install and update on the phone
+
+1. Run `setup-signing.ps1` once and back up the folder it creates. Losing that key means uninstalling the app to update it.
+2. On GitHub: Settings, Secrets and variables, Actions. Add `KEYSTORE_BASE64` and `KEYSTORE_PASSWORD` from the matching .txt files.
+3. On the phone: in Obtainium, tap Add App and paste the repository URL.
+
+Every update after that: commit, push, then push a version tag. GitHub Actions tests, builds, signs and publishes the APK, and Obtainium offers it. Decks are kept.
+
+    git tag v1.0.1
+    git push origin v1.0.1
+
+## Where things are
+
+- `data/`: the official Japanese card data, English names (as printed), English effects, errata. After a change run `python3 tools/build_cards.py` and `python3 tools/build_skill.py`.
+- `web/src/battle/engine.js`: the rules of a match. `conditions.js` reads the regular effects from their English text, `ai.js` is the computer player, `arena.js` the screen.
+- `web/src/foil.js`: the card shader. `packs.js`: pack opening. `browse.js`, `gallery.js`, `decks.js`, `viewer.js`: the rest.
+- `web/src/my-cards.json`: the cards the app starts with as owned.
+- `app/`: the Android shell, which shows the bundled screens and saves to a file.
+- `claude-plugins/`: two Claude skills, the game's rules and the set-up of new Android apps.
+
+## Adding a set
+
+Add the cards to `data/official_cards.json` (same fields), their names and new effects to `data/*.en.txt`, pictures to `web/public/cards/full` (700 x 978) and `thumb` (400 wide), and the set to `SETS` in `web/src/rules.js`. `npm test` names every effect that has no rule yet.
+
+## Development
+
+    cd web && npm ci
+    npm run dev      # http://localhost:5198
+    npm test
+    npm run build && cd .. && ./gradlew assembleDebug    # "ZTMY (test)", installs next to the release
+
+Card data and pictures come from https://zutomayocard.net, by way of https://github.com/park001024/zutomayo-card-db.

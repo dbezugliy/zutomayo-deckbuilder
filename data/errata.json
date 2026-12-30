@@ -1,0 +1,14 @@
+{
+  "1st_6":  {"date":"2026-02-17","printed":"Choose any 1 card in the Abyss and use it this turn.","now":"Only an Enchant can be chosen, and it is used as this card's effect."},
+  "1st_86": {"date":"2026-02-17","printed":"Swap 1 card in your hand with the top card of the Abyss.","now":"Any card in the Abyss can be chosen, not only the top one."},
+  "2nd_6":  {"date":"2026-02-17","printed":"Your Character played at the same time can be played with its Power Cost at -2.","now":"Reworded: the reduction of ★2 lasts for this turn and applies to the Character set at the same time."},
+  "2nd_8":  {"date":"2026-02-17","printed":"Choose cards with SEND TO POWER up to ★2 in total.","now":"Choose exactly 1 card, and it must have SEND TO POWER ★★."},
+  "1st_103":{"date":"2026-04-04","printed":"The opponent returns 1 card from their Abyss to their deck.","now":"It goes to the bottom of their deck."},
+  "2nd_69": {"date":"2026-04-04","printed":"Named GEKI-UNIGURI-KUN (MILABO).","now":"Its name is GEKI-UNIGURI-KUN (Haze Haseru Haterumade). The effect is unchanged."},
+  "3rd_8":  {"date":"2026-04-04","printed":"Attack +100 if the Abyss has cards of all 4 attributes.","now":"The 4 attributes are Darkness, Flame, Electric and Wind. Chaos does not stand in for one."},
+  "3rd_22": {"date":"2026-04-04","printed":"Attack +40 if the Abyss has cards of all 4 attributes.","now":"The 4 attributes are Darkness, Flame, Electric and Wind. Chaos does not stand in for one."},
+  "3rd_31": {"date":"2026-04-04","printed":"English text: \"with or without Power\".","now":"English text: \"regardless of its Power\". The effect is unchanged."},
+  "4th_61": {"date":"2026-04-04","printed":"A typing mistake in the Japanese text.","now":"Mistake fixed. The effect is unchanged."},
+  "4th_76": {"date":"2026-04-04","printed":"Named GREINU (Pain Give Form).","now":"Its name is GUREKUMA-KUN (Pain Give Form)."},
+  "4th_88": {"date":"2026-04-04","printed":"Choose 1 card in the Abyss, shuffle it face down and put it on the bottom of the deck.","now":"The \"shuffle face down\" step is gone: just put the card on the bottom of the deck."}
+}

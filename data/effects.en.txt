@@ -1,0 +1,233 @@
+# English effects, translated from the current official Japanese text (errata included).
+# One line per distinct effect, by the first official card id that has it. / is a line break.
+1st_5 Swap the opponent's NIGHT and DAY Attack. / (Applies after the opponent's Enchants have activated.)
+1st_6 Choose any 1 Enchant in your Abyss and use it as this card's effect.
+1st_7 Attack +50 if your Abyss has 4 different attributes.
+1st_8 Ignore the clocks: time returns to what it was at the start of this turn.
+1st_25 Attack +50 if the opponent's Character is Wind.
+1st_26 Counting from the time at the start of this turn, time goes back by the opponent's clock total.
+1st_27 Attack +50 if the opponent's Character is Electric.
+1st_28 When you take damage, reduce it by 40.
+1st_29 Attack +50 if the opponent's Character is Darkness.
+1st_30 Attack +30.
+1st_31 Attack +50 if the opponent's Character is Flame.
+1st_32 Attack +50 if your HP is 30 or less.
+1st_53 Attack +30 at night.
+1st_54 Attack +30 if the opponent's Character is Wind.
+1st_55 Attack +20 if your HP is 50 or less.
+1st_56 Attack +30 if the opponent's Character is Electric.
+1st_57 When you take damage, reduce it by 30.
+1st_58 Attack +20 if the opponent's Character has a Power Cost of ★2 or more.
+1st_59 Attack +30 in the day.
+1st_60 Attack +30 if the opponent's Character is Darkness.
+1st_61 Attack +30 when day changes to night.
+1st_62 Attack +30 if the opponent's Character is Flame.
+1st_63 Swap your own base NIGHT and DAY Attack.
+1st_64 Attack +30 if the opponent's Character has a Power Cost of ★2 or more.
+1st_81 Recover 10 HP if your Character is Darkness.
+1st_82 Attack +20 if your Character is Darkness.
+1st_83 Attack +20 at night.
+1st_84 Attack +30 when night changes to day.
+1st_85 When you take damage, reduce it by 20.
+1st_86 Swap 1 card in your hand with any 1 card in your Abyss.
+1st_87 Recover 10 HP if your Character is Flame.
+1st_88 Attack +20 if your Character is Flame.
+1st_89 Attack +10.
+1st_90 Attack +20 when day changes to night.
+1st_91 Attack +20 if the opponent's Character is Flame or Wind.
+1st_92 Draw 1 card from your deck and add it to your hand. / After this card is used, your hand size is 1 larger until the end of the game.
+1st_93 Recover 10 HP if your Character is Electric.
+1st_94 Attack +20 if your Character is Electric.
+1st_95 Attack +20 if the opponent's Character is Darkness or Electric.
+1st_96 Attack +10 when day changes to night.
+1st_97 Attack +20 when night changes to day.
+1st_98 Attack +30 if the opponent's Character has a Power Cost of ★0 or ★1.
+1st_99 Recover 10 HP if your Character is Wind.
+1st_100 Attack +20 if your Character is Wind.
+1st_101 Attack +20 if the opponent's Character has a Power Cost of ★0 or ★1.
+1st_102 Attack +20 in the day.
+1st_103 Choose 1 card in the opponent's Abyss. It goes back to the bottom of their deck.
+1st_104 Put the top card of the opponent's deck into their Abyss, whether or not it has SEND TO POWER.
+2nd_5 The opponent's Character's clock has no effect. / Goes to the Abyss at the end of a turn in which day and night switched.
+2nd_6 This turn, the Power Cost of your Character set at the same time is reduced by ★2.
+2nd_7 While this card is in use, your Attack is always your DAY Attack. / Goes to the Abyss at the end of a turn in which the opponent played an Area Enchant.
+2nd_8 If your Character is Electric, choose 1 card with SEND TO POWER ★★ in the opponent's Power Charger and put it on the bottom of their deck.
+2nd_9 Attack +20 if the opponent's Character is Wind.
+2nd_10 Attack +20 if the Character you used last turn was Flame.
+2nd_11 If the Character you used last turn was Flame, you may advance the clock by a further 0 to 5.
+2nd_14 Recover 20 HP if your Abyss has 2 or more Darkness cards.
+2nd_15 If the Character you used last turn was Darkness and it is now day, you may use 1 extra Enchant from your hand. Then draw 1 card.
+2nd_18 Attack +20 if the Character you used last turn was Wind.
+2nd_19 If the Character you used last turn was Wind, choose 1 card with SEND TO POWER ★1 in the opponent's Power Charger and put it on the bottom of their deck.
+2nd_21 Attack +20 if the opponent's Character is Darkness.
+2nd_22 Attack +20 if the Character you used last turn was Electric.
+2nd_23 Attack +40 if the Character you used last turn was Electric and the opponent's Character is Flame or Darkness.
+2nd_24 If the Character you used last turn was Electric and it is now night, choose 1 card with SEND TO POWER ★1 in the opponent's Power Charger and put it on the bottom of their deck.
+2nd_25 Attack +50 at night.
+2nd_26 At night, your Character played at the same time gets Attack +30.
+2nd_27 Choose 2 cards from your hand and put them on the bottom of your deck, then draw 2 cards.
+2nd_28 Attack +40 if your Character and the opponent's Character have the same Power Cost.
+2nd_29 Attack +50 if the opponent's Character has a Power Cost of 6 or more.
+2nd_30 Attack +50 in the day.
+2nd_35 Attack +20 if your Power Charger has a Flame card.
+2nd_36 If your Abyss has 2 or more Flame cards, the time becomes midnight.
+2nd_40 Attack +30 if your Power Charger has a Darkness card.
+2nd_41 If the Character you used last turn was Darkness, put the top card of your deck into your Power Charger if it has SEND TO POWER, or into your Abyss if not.
+2nd_42 Attack +20 if the Character you used last turn was Darkness.
+2nd_45 Attack +20 if your Power Charger has a Wind card.
+2nd_47 Attack +40 if the Character you used last turn was Wind and it is now day.
+2nd_49 Attack +20 if your Power Charger has an Electric card.
+2nd_50 If your Abyss has an Electric card, the opponent loses 20 HP.
+2nd_53 Attack +40 if your Power Charger has only Darkness cards.
+2nd_54 Attack +30 if your Character is Flame.
+2nd_55 If your Character is Flame, put the opponent's Area Enchant on top of their deck.
+2nd_56 Attack +30 if your Power Charger has only Flame cards.
+2nd_57 Attack +30 if your Character is Darkness.
+2nd_58 +★1 Power for each Darkness card in your Abyss. / Goes to the Abyss at the end of a turn in which you put a Character into your Power Charger.
+2nd_59 In the day, your Character played at the same time gets Attack +30.
+2nd_60 Attack +30 if your Character is Wind.
+2nd_61 Attack +40 if your Power Charger has only Electric cards.
+2nd_62 You may choose not to swap in the Character you played at the same time.
+2nd_63 Attack +30 if your Character is Electric.
+2nd_64 Attack +20 for each Electric card in your Power Charger. / Goes to the Abyss at the end of the turn when the opponent's HP becomes 30 or less.
+2nd_68 Attack +30 if the Character you used last turn was Flame and it is now night.
+2nd_69 Attack +20 if the opponent's Character is Electric.
+2nd_76 Attack +20 if the opponent's Character is Flame.
+2nd_81 Attack +20 if your Abyss has only Darkness cards.
+2nd_82 Choose 1 card from your hand and put it on the bottom of your deck, then draw 1 card.
+2nd_84 Attack +10. The opponent's Character becomes Electric for as long as it stays on the battlefield.
+2nd_86 Attack +20 at night. / Goes to the Power Charger once it is no longer night.
+2nd_87 Attack +20 if your Abyss has only Flame cards.
+2nd_88 Attack +10. The opponent's Character becomes Darkness for as long as it stays on the battlefield.
+2nd_92 Attack +20 if your Character costs 2 or more. / Goes to the Power Charger if the opponent's Character costs 4 or more.
+2nd_93 Attack +20 if your Abyss has only Electric cards.
+2nd_96 Attack +10. The opponent's Character becomes Wind for as long as it stays on the battlefield.
+2nd_98 Attack +20 in the day. / Goes to the Power Charger once it is no longer day.
+2nd_99 Attack +30 if your Abyss has only Wind cards.
+2nd_100 Attack +10. The opponent's Character becomes Flame for as long as it stays on the battlefield.
+2nd_101 Attack +20.
+2nd_102 Attack +50 if your Power Charger has only Wind cards.
+2nd_104 Attack +20 if your Character costs 2 or less. / Goes to the Power Charger if your Character costs 4 or more.
+2nd_106 If your Abyss has 2 or more Wind cards, the time becomes noon.
+3rd_1 Attack +100 at midnight.
+3rd_5 If your HP is lower than the opponent's, the time becomes midnight.
+3rd_6 Attack +100 if the opponent's HP is 100.
+3rd_7 If your HP is lower than the opponent's, the time becomes noon.
+3rd_8 Attack +100 if your Abyss has all 4 of Darkness, Flame, Electric and Wind.
+3rd_9 Attack +50 at midnight.
+3rd_11 Attack +40 if the opponent's Power Charger has only Wind cards.
+3rd_14 Put the opponent's Area Enchant on the bottom of their deck.
+3rd_17 Attack +40 if the opponent's Power Charger has only Darkness cards.
+3rd_19 Attack +30 if your Power Charger has only Electric cards.
+3rd_21 Put the opponent's Area Enchant on top of their deck.
+3rd_22 Attack +40 if your Abyss has all 4 of Darkness, Flame, Electric and Wind.
+3rd_23 Attack +40 if the opponent's Power Charger has only Flame cards.
+3rd_25 Attack +70 at midnight.
+3rd_26 The 2 spaces before and after midnight also count as midnight.
+3rd_27 The opponent recovers 50 HP. At the end of the turn, deal 50 damage to them.
+3rd_28 Attack +80 if your Power Charger has only Flame cards.
+3rd_30 Attack +70 if your Abyss has 3 or more Electric cards.
+3rd_31 Choose 1 card from your hand, whether or not it has SEND TO POWER, and put it into your Abyss. / Draw 1 card from your deck.
+3rd_32 Attack +80 if your Abyss has 3 or more Wind cards.
+3rd_33 In the day, advance the clock by 2.
+3rd_36 Attack +30 if your Power Charger has only Darkness cards.
+3rd_39 Attack +50 if the opponent's Power Charger has only Electric cards.
+3rd_40 Attack +20 if your Power Charger has only Flame cards.
+3rd_42 Attack +50 if the opponent's HP is 100.
+3rd_45 The opponent reveals their hand.
+3rd_47 Name a card. Choose and reveal 1 card from the opponent's hand. If it has that name, Attack +50.
+3rd_51 Attack +40 if your Abyss has cards of 3 attributes.
+3rd_52 Attack +40 if your Power Charger has only Wind cards.
+3rd_53 Attack +40 at night.
+3rd_54 Attack +60 if your Character is Darkness.
+3rd_55 Return the opponent's Area Enchant to the bottom of their deck. From then on they can't set Area Enchants. / Goes to the Power Charger at the end of a turn in which the opponent put a card into their Abyss.
+3rd_56 Attack +50 if your Power Charger has 3 cards or fewer.
+3rd_57 Attack +70 if your Abyss has 4 or more Flame cards.
+3rd_58 At the end of each turn, both players recover 10 HP. / Goes to the Abyss at once if you take 30 or more damage.
+3rd_59 Name a card. Choose and reveal 1 card from the opponent's hand. If it has that name, Attack +100.
+3rd_60 Attack +70 if your Abyss has only Wind cards.
+3rd_61 Every card's clock becomes 1. / Goes to the Power Charger at the end of the turn if the opponent has an Area Enchant on their field.
+3rd_62 Attack +50 if your Abyss has cards of 3 attributes.
+3rd_63 Attack +60 if your Abyss has only Electric cards.
+3rd_64 Each player's Attack goes up by their own HP. / Goes to the Abyss at the end of the turn when the opponent's HP becomes 40 or less.
+3rd_83 Attack +60 if your Abyss has 4 or more Darkness cards.
+3rd_84 Attack +70 if your Abyss has only Flame cards.
+3rd_85 At the end of the turn, if it is day, advance the clock by 2. / Goes to the Abyss at once if you take 30 or more damage.
+3rd_86 Attack +10 for each Darkness card in your Abyss. / Goes to the Abyss at the end of the turn when your Abyss reaches 4 or more cards.
+3rd_87 Attack +40 if the opponent's HP is 100.
+3rd_88 Attack +30 if your Abyss has only Darkness cards.
+3rd_89 Attack +50 if your Character is Darkness.
+3rd_91 Attack +20 if your Character has a Power Cost of 3 or more. / Goes to the Power Charger at the end of a turn in which the opponent put a card into their Abyss.
+3rd_92 Attack +10 for each Flame card in your Abyss. / Goes to the Abyss at the end of the turn when your Abyss reaches 4 or more cards.
+3rd_94 Name a card. Choose and reveal 1 card from the opponent's hand. If it has that name, Attack +40.
+3rd_95 Attack +50 if your Power Charger has only Electric cards.
+3rd_96 Attack +50 if your Character is Electric.
+3rd_97 At the start of each turn, the opponent reveals the top card of their deck. / Goes to the Power Charger when a card with a Power Cost of 6 or more is revealed from the deck.
+3rd_98 Attack +10 for each Electric card in your Abyss. / Goes to the Abyss at the end of the turn when your Abyss reaches 4 or more cards.
+3rd_100 Attack +40 if your Character is Electric.
+3rd_101 Attack +40 if your Abyss has 2 or more cards.
+3rd_103 At the start of each turn, reveal the top card of the opponent's deck. If it has no SEND TO POWER ★, your Attack +30. / If it has SEND TO POWER ★, this card goes to the Power Charger at once.
+3rd_104 Attack +10 for each Wind card in your Abyss. / Goes to the Abyss at the end of the turn when your Abyss reaches 4 or more cards.
+4th_1 Reveal any number of (TAIDADA) Characters from your hand. Attack +30 for each.
+4th_2 Choose up to 2 (SHADE) Characters in your Power Charger and use them as this card's effect.
+4th_5 Attack +20 for each Wind card in your Abyss.
+4th_6 Choose 4 cards in your Abyss, shuffle them face down and put them on the bottom of your deck. If you don't, you lose the game. / Choose 1 Character in the opponent's Power Charger and swap it with the Character in their Battle Zone. The effect of the Character brought out this way does not activate.
+4th_7 Reveal any number of (TAIDADA) Characters from your hand. Attack +20 for each.
+4th_8 Reveal your hand. Attack +80 if it has 4 or more attributes.
+4th_9 If your Abyss has 3 or more cards, the opponent's Character gets Attack -30.
+4th_11 Attack +50 if the opponent's Abyss has no cards.
+4th_14 Attack +60 if your Power Charger has only Darkness cards.
+4th_17 Attack +50 if your Power Charger has only Flame cards.
+4th_20 Attack +20 for each Electric card in your Abyss.
+4th_23 Attack +100 if this card was swapped with a (STUDY ME) Character this turn.
+4th_24 Attack +110 if this card was swapped with a (STUDY ME) Character this turn. / Damage dealt by this Character can't be reduced.
+4th_27 Choose 1 or more cards in your Abyss, shuffle them face down and put them on the bottom of your deck. If you don't, you lose the game. / Put the same number of cards from the top of the opponent's deck into their Abyss.
+4th_28 Choose 6 cards in your Abyss, shuffle them face down and put them on the bottom of your deck. If you don't, you lose the game. / Set Chronos to any time you like.
+4th_29 Attack +100 if the opponent's Abyss has no cards.
+4th_30 Attack +40 if the opponent's Abyss has no cards. / Goes to the Abyss at once when a card is put into the opponent's Abyss.
+4th_31 Attack +100 if your Power Charger has 4 or more attributes.
+4th_32 Reveal your hand. Attack +50 if it has 4 or more attributes. / Goes to the Abyss at once if the opponent has an Area Enchant in place.
+4th_33 Attack +20 if your Abyss has only Wind cards. / Goes to the Abyss at once when you put a card into your Power Charger.
+4th_34 Attack +30 if the opponent's Character has 0 Attack.
+4th_35 Reveal any number of (TAIDADA) Characters from your hand. Attack +10 for each.
+4th_37 Attack +20 if your Power Charger has only Darkness cards.
+4th_39 Attack +40 if the opponent's Character has 0 Attack.
+4th_41 If this card was swapped with a (SHADE) Character this turn, all of the opponent's Enchant effects are negated. (Effects that have already resolved can't be negated.)
+4th_53 You may choose 1 (STUDY ME) Character in your hand and put it into your Power Charger. If you do, draw 1 card.
+4th_54 Choose 1 Electric card from your hand and put it into your Abyss. If you do, draw 1 card.
+4th_55 HP +20 if the card in your Battle Zone is a (TAIDADA) Character.
+4th_57 If your Abyss has 3 or more cards, put the top 2 cards of the opponent's deck into their Abyss.
+4th_58 Choose 1 Wind card from your hand and put it into your Abyss. If you do, draw 1 card.
+4th_59 HP +50 if your Power Charger has 3 or more attributes.
+4th_60 Attack +20 if the opponent's Character has SEND TO POWER ★★.
+4th_61 Choose any number of cards from your hand and put them on the bottom of your deck. If you do, draw the same number of cards.
+4th_62 Choose any number of Darkness cards from your hand and put them into your Abyss. If you do, draw the same number of cards.
+4th_63 Choose any number of Flame cards from your hand and put them into your Abyss. If you do, draw the same number of cards.
+4th_64 Attack +60 if your Abyss has only Wind cards.
+4th_65 If the card in your Battle Zone is (STUDY ME), reduce that Character's Power Cost by ★★. / Goes to the Abyss at once when the Character in your Battle Zone is swapped for one that is not (STUDY ME).
+4th_66 Attack +30 if the opponent's Character has SEND TO POWER ★★.
+4th_73 HP +20 if this card was swapped with a (SHADE) Character this turn.
+4th_74 The opponent's Attack -30 if this card was swapped with a (SHADE) Character this turn.
+4th_75 The opponent's HP -20 if this card was swapped with a (SHADE) Character this turn.
+4th_84 Attack +50 if the opponent's Character has 0 Attack.
+4th_87 Attack +50 if this card was swapped with a (STUDY ME) Character this turn.
+4th_88 Choose 1 card in your Abyss and put it on the bottom of your deck. If you don't, you lose the game. / Look at the top 3 cards of the opponent's deck and put them back in any order.
+4th_89 Draw 1 card if the card in your Battle Zone is a (TAIDADA) Character. / If you drew a card with this effect, your hand size is 1 larger until the end of the game.
+4th_90 Return 1 card in the opponent's Abyss to the bottom of their deck.
+4th_91 Reveal any number of (TAIDADA) Characters from your hand. Attack +10 for each. / Goes to the Power Charger when your HP becomes 50 or less.
+4th_92 The opponent's Attack -40 if the Character in your Battle Zone is (SHADE).
+4th_93 HP +30 if your Power Charger has 2 or more attributes.
+4th_94 Choose 1 (SHADE) Character in your Power Charger and use it as this card's effect. / Goes to the Abyss at once if your Power Charger has 5 or more cards.
+4th_95 Attack +50 if your Power Charger has 4 or more attributes. / Goes to the Abyss at once when you lose a battle.
+4th_96 If the card in your Battle Zone is a (Neko Reset) Character, reduce damage you take by 50.
+4th_97 Reveal your hand. Attack +50 if it has 3 or more attributes.
+4th_98 If the card in your Battle Zone is a (Neko Reset) Character, reduce damage you take by 100.
+4th_99 If the card in your Battle Zone is a (Neko Reset) Character, the opponent's Attack becomes 100.
+4th_100 If the card in your Battle Zone is a (Neko Reset) Character, at the end of the turn deal damage to the opponent equal to the amount you reduced this turn.
+4th_101 Attack +20 if the opponent's Character has 0 Attack.
+4th_102 Attack +10 for each (STUDY ME) card in your Power Charger.
+4th_103 Attack +40 if your Abyss has only Wind cards.
+4th_104 Attack +20 for each (STUDY ME) card in your Power Charger.
+4th_105 Choose 8 cards in your Abyss, shuffle them face down and put them on the bottom of your deck. If you don't, you lose the game. / Put every card in both players' Power Chargers into the Abyss.
+4th_106 Advance Chronos by 9.
+4th_107 Put the opponent's Area Enchant into their Abyss.

@@ -1,0 +1,5 @@
+{
+  "name": "android-obtainium",
+  "version": "0.1.0",
+  "description": "Sets up a new Android app for signed GitHub releases that Obtainium installs and updates: signing key, GitHub secrets, build and release workflow."
+}

@@ -1,0 +1,338 @@
+# English card names as printed on the cards. One line per distinct card, by its first official id.
+1st_1 NIRA-CHAN (STUDY ME)
+1st_2 NIRA-CHAN (Seigi)
+1st_3 NIRA-CHAN (Hunch Gray)
+1st_4 NIRA-CHAN (Ham)
+1st_5 SHAKUMA-MEN (Humanoid)
+1st_6 KITTE-MEN · INC-NEKO (Seigi)
+1st_7 Laboratory of Ashban Electric Inc. (Ham)
+1st_8 Compass Clock (Hunch Gray)
+1st_10 NIRA-CHAN (One's Mind)
+1st_11 NIRA-CHAN (Stay Foolish)
+1st_12 NIRA-CHAN [Job: Animator] (Neko Reset)
+1st_13 AFRO☆SAMURAI (MILABO)
+1st_14 NIRA-CHAN (JK BOMBER)
+1st_15 NIRA-CHAN (Minority Myakuraku)
+1st_16 NIRA-CHAN (Byoushinwo Kamu)
+1st_17 NIRA-CHAN (Haze Haseru Haterumade)
+1st_18 NIRA-CHAN (Inside Joke)
+1st_19 NIRA-CHAN (MIRROR TUNE)
+1st_20 ZUTOMAYO SQUARE
+1st_21 UNIGURI are multiplying
+1st_22 NIRA-CHAN (Humanoid)
+1st_24 NIRA-CHAN (Can't Be Right)
+1st_25 Incarnation of HASAMI
+1st_26 Declaration of the Opening
+1st_27 Mirror Shooter
+1st_28 Study Group
+1st_29 Microwave Oven of Lightning
+1st_30 Sphere like a Bomb
+1st_31 Washing a Car
+1st_32 INC-NEKO ver. Cerberus
+1st_33 NIRA-CHAN (Inemuri Enseitai)
+1st_34 Squad of Radiant DNA
+1st_35 GREINU (One's Mind)
+1st_36 SYAKUMA-MEN...?
+1st_37 UNIGURI SUPER STAR
+1st_39 GRAY (Ham)
+1st_41 NIRA-CHAN · NANASHI (DARKEN)
+1st_42 UNIGURI-KUN · MIMI-KAYUSHI
+1st_43 Paper Carrier (Neko Reset)
+1st_44 NAGA · AFRO☆SAMURAI (MILABO)
+1st_46 Knight of Justice
+1st_47 NIRA-CHINA (STUDY ME)
+1st_48 NIRA-CHAN (MILABO)
+1st_49 NIRA-CHAN (Nouriueno Cracker)
+1st_50 Growing UNIGURI
+1st_52 NIRA-CHAN on the run (Kan Saete Kuyashiiwa)
+1st_53 Ferris wheel (Nouriueno Cracker)
+1st_54 CYOKI · CYOKI
+1st_55 Supporting Band
+1st_56 Kazekazami of Sunset
+1st_57 UNIGURI Bread
+1st_58 Bomb Stripe
+1st_59 Lemon-scented sautéed UNIGURI
+1st_60 Electric Key
+1st_61 ZUTOMAYO CITY
+1st_62 Rice cooked with Bamboo Shoots
+1st_63 Fluffy Cat
+1st_64 A little luxury breakfast
+1st_65 KAKIHARA-KURIMUNTO (Byoushinwo Kamu)
+1st_66 HAKASE (FASTENING)
+1st_67 CHIRITORI-MEN (Kan Saete Kuyashiiwa)
+1st_68 UCHUJIN-STRINGS (Inside Joke)
+1st_70 UNIGURI-KUN (Kettobashita Moufu)
+1st_71 NIRA-CHAN (Konnakoto Soudou)
+1st_72 TEIKETSU (FASTENING)
+1st_73 UNIGURI-KUN (Konnakoto Soudou)
+1st_74 FRANKEN (Dear. Mr「F」)
+1st_75 NIRA-CHAN (QUILT)
+1st_76 UNIGURI-KUN (QUILT)
+1st_77 NIRA-CHAN (Mabushii DNA Dake)
+1st_78 NIRA-CHAN (Kettobashita Moufu)
+1st_79 GRAY? (Can't Be Right)
+1st_80 NANASHI (DARKEN)
+1st_81 Strawberry Cake
+1st_82 Portrait of the deceased
+1st_83 Corridor
+1st_84 Crater
+1st_85 Cluttered Sofas
+1st_86 Fate
+1st_87 Remnants
+1st_88 Illuminate into the Red Darkness
+1st_89 Clock (Byoushinwo Kamu)
+1st_90 DNA NABE
+1st_91 SHAKKURI's beckoning cat shop
+1st_92 Compounding of Wonder Drug
+1st_93 CRT TV "STRONG"
+1st_94 Control Room
+1st_95 Parabolic Antenna
+1st_96 FPS
+1st_97 Mental Maintenance
+1st_98 Slum Mart
+1st_99 Scribble on the Blackboard
+1st_100 Vegetatisation
+1st_101 Eggs of Justice
+1st_102 A sense of Thirst
+1st_103 Concession
+1st_104 Historical Documents, Summon
+1st_105 UNIGURI-KUN (Kan Saete Kuyashiiwa)
+2nd_1 NIRA-CHAN (Time Left)
+2nd_5 GREINU take a break
+2nd_6 When he had a head
+2nd_7 Collect the wind
+2nd_8 KIRA-MAID GO!
+2nd_11 NIRA-CHAN (Kan Saete Kuyashiiwa)
+2nd_13 AFRO☆SAMURAI (Kira Killer)
+2nd_14 ZUTOMARUKI-GO
+2nd_15 Playground equipment: Sphyrna lewini
+2nd_19 GRAY (MIRROR TUNE)
+2nd_20 NIRA-CHAN [Job: Camera Crew] (Neko Reset)
+2nd_22 NIRA-MAID · NANASHI · KIRA-CHAN
+2nd_23 NIRA-CHAN (Kira Killer)
+2nd_25 Furueru-koe-ni-mimi-sumashite
+2nd_26 Officers belonging to Ashban Electric Inc.
+2nd_27 Neapolitan with UNIGURI-KUN
+2nd_28 After-party in a bathtub
+2nd_29 Nighthawk
+2nd_30 UNIGURI are cultivated
+2nd_31 In delivery
+2nd_32 Desire
+2nd_33 GRAY (Stay Foolish)
+2nd_35 KIRA-CHAN (Kira Killer)
+2nd_37 NIRA-CHAN DOLL
+2nd_39 Officer belonging to Ashban Electric Inc.
+2nd_40 Cat made of milk and concrete
+2nd_41 UNIGURI-GAHAKU
+2nd_42 Part-timer · Baker (Neko Reset)
+2nd_44 ZUTOMAYO-COCKTAIL
+2nd_45 NIRA-CHAN · KIRA-CHAN (Kira Killer)
+2nd_46 Neko Reset in midnight
+2nd_47 NIRA-MAID (DARKEN)
+2nd_48 UNIGURI-KUN, a wanderer
+2nd_49 KIRA Makeup
+2nd_50 ERI-HEAD-MEN (Kettobashita Moufu)
+2nd_51 NIRA-CHAN (Summer Slack)
+2nd_53 Last resort
+2nd_54 Different forms in different worlds
+2nd_55 ZTMY claw-machine
+2nd_56 Part-timers (Neko Reset)
+2nd_57 I want to know every inch of you.
+2nd_58 Preparing for opening
+2nd_59 Catch
+2nd_60 Camera full of memories
+2nd_61 Umbrella of Seigi
+2nd_62 Moon reflected on the water
+2nd_63 Hi cheese
+2nd_64 UNIGIRI-KORORIN
+2nd_65 UNIGURI-KUN (Hunch Gray)
+2nd_67 MURAKUMO-NO-TSURUGI (Time Left)
+2nd_68 Doppelganger (Time Left)
+2nd_69 GEKI-UNIGURI-KUN (Haze Haseru Haterumade)
+2nd_72 CHOUCHO · NIRA-CHAN (MIRROR TUNE)
+2nd_75 GRAY · NIRA-CHAN (Kira Killer)
+2nd_76 HUMANOID (Humanoid)
+2nd_81 OISHII
+2nd_82 Danger Signal
+2nd_83 Memories of That day
+2nd_84 See through the Devil
+2nd_85 Crossroads
+2nd_86 Imprison the Curse
+2nd_87 You live in a different world
+2nd_88 Factory tour
+2nd_89 Laundry detergents
+2nd_90 Nice shot
+2nd_91 The meaning to Exist
+2nd_92 Banquet
+2nd_93 Cold sleep
+2nd_94 Unforgivable encounter
+2nd_95 Sign pole
+2nd_96 14.4 light-years away
+2nd_97 Stardust Shakehand
+2nd_98 Evaluation
+2nd_99 Leap
+2nd_100 Clock tower
+2nd_101 Message board
+2nd_102 Post a letter
+2nd_103 Surveillance monitor
+2nd_104 Ruined world
+2nd_105 NIRA-CHAN (KKB)
+2nd_106 NIRA ver. swimsuit (Kira Killer)
+3rd_3 NIRA-CHAN (Neko Reset)
+3rd_5 The egocentric password “ ”
+3rd_6 Byoushinwo Kamu
+3rd_7 Them
+3rd_8 NIRA (Maid) & NIRA (Butler)
+3rd_13 GRAY (Hunch Gray)
+3rd_14 SENTAI-RANGERS HEART RED (Nouriueno Cracker)
+3rd_17 NIRA-MAID · NANASHI (DARKEN)
+3rd_20 NIRA-CHAN (Flow Different)
+3rd_23 NIRA-CHAN · RANI-CHAN (Intrusion)
+3rd_24 UNIGURI's holiday
+3rd_25 Ai no Pegasus
+3rd_26 Trick & Treat
+3rd_27 Miserable liberation
+3rd_28 Explosion
+3rd_29 Dance, Dance, Dance
+3rd_30 Ingredients for DNA NABE
+3rd_31 Moonlight
+3rd_32 UNIGURI village
+3rd_33 ZUTOMAYO PUZZLE GAME
+3rd_34 NIRA-CHAN (Hanaichi Monnme)
+3rd_36 SHOGA-MODOKI (Nareai Serve)
+3rd_40 RANI-CHAN (Intrusion)
+3rd_43 ZUTOMAYO KIDS
+3rd_44 NIRA-BAND
+3rd_45 ZUTOMAYO QUEST
+3rd_46 Small cheering squad
+3rd_48 UNIGURI compounding
+3rd_49 SHOGAST
+3rd_53 Zanki-Sword
+3rd_54 Muttering, in the seventh one.
+3rd_55 The unsuitable rally is over.
+3rd_56 BENTO ME
+3rd_57 Very spicy Nira-men
+3rd_58 Dual-wielding
+3rd_59 Playing make-believe
+3rd_60 To be continued
+3rd_61 GAME CENTER TECHNO POOR
+3rd_62 Best kelp broth
+3rd_63 Uniguri Smash
+3rd_64 Matching mobile phones
+3rd_65 HAKASE (Intrusion)
+3rd_67 SASHIMI (Truth In Lies)
+3rd_69 UNIGURI-KUN (Byoushinwo Kamu)
+3rd_70 INC-NEKO (Seigi)
+3rd_73 SHOGAST (Blues in the Closet)
+3rd_74 UNIGURI-KUN · Condenser unit (Kan Saete Kuyashiiwa)
+3rd_75 MAYONAKA (Hunch Gray)
+3rd_77 NIRA-CHAN (Intrusion)
+3rd_80 MIMI-KAYUSHI (Nouriueno Cracker)
+3rd_81 CITY HIGHWAY
+3rd_82 Spy
+3rd_83 I met the one I was always meant to be with.
+3rd_84 Ordinary life
+3rd_85 Break off
+3rd_86 Don't say goodbye.
+3rd_87 Meals for banquet
+3rd_88 Incense burner
+3rd_89 Cell division
+3rd_90 I can't go back
+3rd_91 Subject
+3rd_92 Bivouac
+3rd_93 Switch
+3rd_94 Shoot
+3rd_95 cleaning
+3rd_96 6:30am
+3rd_97 High alert
+3rd_98 Nutritional supplement
+3rd_99 stow away
+3rd_100 Bats
+3rd_101 Research routines
+3rd_102 burrowing
+3rd_103 Treatment options
+3rd_104 It has to be you.
+3rd_105 The shadow (FASTENING)
+3rd_106 NEKO-RESETTER (Neko Reset)
+4th_1 NIRA-CHAN (TAIDADA)
+4th_2 The last dance at the ball (SHADE)
+4th_3 NIRA-CHAN (SHADE)
+4th_4 MEGAGURI-KUN (Kira Killer)
+4th_6 NIRA-CHAN (Hippocampal Pain)
+4th_7 Yearn for
+4th_8 ASAYAKE-CHIRITORI-MEN
+4th_9 Underwater scenery
+4th_11 NIRA-CHAN (CREAM)
+4th_13 NIRA-CHANs gathered at the Kissa
+4th_14 UNIGREAM-WORLD
+4th_16 NIRA-CHAN · SASHIMI (Truth In Lies)
+4th_17 NIRA-CHAN (KUZURI)
+4th_18 UNIGURI-ENSEITAI
+4th_21 NIRA-CHAN [Job: Convenience store Clerk] (Neko Reset)
+4th_26 UNIGRIMAZE
+4th_27 TORI-NIRA-CHAN (One's Mind)
+4th_28 RANI-CHAN [Status: Awakening] (Pain Give Form)
+4th_29 Longing for Home
+4th_30 I'm CREAMY!!?
+4th_31 Together into the future
+4th_32 Patchwork notes
+4th_33 The beginning from the end
+4th_34 Stardust UNIGURI-KUN
+4th_40 MIMI-KAYUSHI Parfait
+4th_41 INC-NEKO (SHADE)
+4th_42 UNICREAM Sundae
+4th_43 MUSHIGURI-KUN
+4th_44 Biker UNIGURI-KUN (Neko Reset)
+4th_45 UNISHOGA a la mode
+4th_46 Glitter SHOGAST
+4th_47 AFRO☆COSMO
+4th_48 Delivery (Blues in the Closet)
+4th_49 Baby NANASHI (DARKEN)
+4th_52 ZUTOMAYO Archive
+4th_54 They've switched
+4th_55 Deco-Bike'd here
+4th_56 Grave Dance
+4th_57 The Byoushin that foretells the future
+4th_58 Joint polishing
+4th_59 Sinful midnight ramen
+4th_60 Friendship squared
+4th_61 The Stage's Recurrence
+4th_62 Build
+4th_63 Gohan is better than the flowers
+4th_64 Summer UNIGURI and the friends
+4th_65 JK BIOSCOPE
+4th_66 SHOGAST (Hippocampal Pain)
+4th_67 UCHUJIN-STRINGS (TAIDADA)
+4th_68 UNIGURI-KUN (TAIDADA)
+4th_70 UNIGURI-KUN · NIRA-CHAN (TAIDADA)
+4th_71 STRIPE-SISHO (Haze Haseru Haterumade)
+4th_72 UNIGURI-KUN (One's Mind)
+4th_73 SHADE-SHEPHERD-TAI (SHADE)
+4th_75 KAITO-INC-NEKO (SHADE)
+4th_76 GUREKUMA-KUN (Pain Give Form)
+4th_77 NIRA-CHAN (Pain Give Form)
+4th_78 NIRA-CHAN (Warmthaholic)
+4th_80 GRAY [Job: Taxi Driver] (Neko Reset)
+4th_82 MUGEN (KUZURI)
+4th_83 GRAY…? (CREAM)
+4th_85 DAIKAIJU-UNIGURI (STUDY ME)
+4th_88 NIRA-CHAN…? (Warmthaholic)
+4th_89 Abduction
+4th_90 Resurrection of the Dead
+4th_91 Counterattack
+4th_92 Take charge at the front line
+4th_93 Sharing the pain
+4th_94 Searching!
+4th_95 Not a laughing matter
+4th_96 Webbing Map
+4th_97 Three people working together
+4th_98 Convalescence
+4th_99 Job Change
+4th_100 Location of the bomb
+4th_101 Fresh ice cream
+4th_102 Leapt Through Time
+4th_103 Firestorm
+4th_104 Flashback
+4th_105 CHIRITORI-OTOKO DA!!
+4th_106 It's alright, just you and me (false)
+4th_107 Hippocampus filled with Ashes

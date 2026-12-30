@@ -12,3 +12,5 @@ app/src/main/assets/web/
 .claude/
 KEYSTORE_BASE64.txt
 KEYSTORE_PASSWORD.txt
+/web/dist/
+__pycache__/
