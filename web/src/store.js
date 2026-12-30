@@ -4,11 +4,13 @@ import mine from './my-cards.json' // The cards in the photos of 30 December 202
 export const cards = all
 export const byId = Object.fromEntries(all.map(c => [c.id, c]))
 
-const fresh = () => ({ v: 1, owned: { ...mine }, decks: [], packs: { opened: {}, pulls: {} }, theme: 'auto', sound: true, level: 1, record: { won: 0, lost: 0, drawn: 0 }, match: null })
+const fresh = () => ({ v: 2, owned: { ...mine }, decks: [], packs: { opened: {}, pulls: {} }, theme: 'dark', sound: true, level: 1, record: { won: 0, lost: 0, drawn: 0 }, match: null })
 /** Accepts any saved text, keeps what makes sense and drops cards that do not exist. */
 export function clean(raw) {
   const s = { ...fresh(), ...(raw && typeof raw === 'object' ? raw : {}) }
   const counts = o => Object.fromEntries(Object.entries(o || {}).filter(([id, n]) => byId[id] && Number.isInteger(n) && n > 0))
+  // Version 1 followed the time of day unless told otherwise. Dark is the default now.
+  if (raw && (raw.v || 1) < 2) { s.theme = raw.theme === 'day' ? 'light' : 'dark'; s.v = 2 }
   s.owned = counts(s.owned)
   s.packs = { opened: s.packs?.opened || {}, pulls: counts(s.packs?.pulls) }
   s.decks = (Array.isArray(s.decks) ? s.decks : []).filter(d => d && d.id).map(d => ({ id: String(d.id), name: String(d.name || 'Deck'), pool: d.pool === 'mine' ? 'mine' : 'all', cover: byId[d.cover] ? d.cover : '', cards: counts(d.cards), edited: d.edited || 0 }))

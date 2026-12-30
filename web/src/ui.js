@@ -64,7 +64,7 @@ export function stepper(get, step, max, what) {
 /** Status bar icons: dark only while a light screen is showing. */
 function bars() { const dark = open.some(i => /dark|arena/.test(i.box.className)); globalThis.Native?.day?.(document.documentElement.dataset.time === 'day' && !dark) }
 export function theme() {
-  const hr = new Date().getHours(), day = state.theme === 'day' || (state.theme === 'auto' && hr >= 6 && hr < 18)
+  const hr = new Date().getHours(), day = state.theme === 'light' || (state.theme === 'auto' && hr >= 6 && hr < 18)
   document.documentElement.dataset.time = day ? 'day' : 'night'
   bars()
 }

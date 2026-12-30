@@ -18,7 +18,7 @@ Every update after that: commit, push, then push a version tag. GitHub Actions t
 ## Where things are
 
 - `data/`: the official Japanese card data, English names (as printed), English effects, errata. After a change run `python3 tools/build_cards.py` and `python3 tools/build_skill.py`.
-- `web/src/battle/engine.js`: the rules of a match. `conditions.js` reads the regular effects from their English text, `ai.js` is the computer player, `arena.js` the screen.
+- `web/src/battle/engine.js`: the rules of a match. `conditions.js` reads the regular effects from their English text, `ai.js` is the computer player, `arena.js` the screen, `coin.js` the Night/Day coin (its faces are cut from the official starter deck photos).
 - `web/src/foil.js`: the card shader. `packs.js`: pack opening. `browse.js`, `gallery.js`, `decks.js`, `viewer.js`: the rest.
 - `web/src/my-cards.json`: the cards the app starts with as owned.
 - `app/`: the Android shell, which shows the bundled screens and saves to a file.

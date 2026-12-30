@@ -9,7 +9,7 @@ import { lobby } from './battle/lobby.js'
 
 const app = document.getElementById('app')
 const settings = () => sheet('Settings', close => [
-  h('fieldset', {}, h('legend', {}, 'Look'), seg([['auto', 'By time'], ['night', 'Night'], ['day', 'Day']], state.theme, setTheme, 'Look')),
+  h('fieldset', {}, h('legend', {}, 'Theme'), seg([['dark', 'Dark'], ['light', 'Light'], ['auto', 'By time of day']], state.theme, setTheme, 'Theme')),
   h('fieldset', {}, h('legend', {}, 'Sounds'), seg([[true, 'On'], [false, 'Off']], state.sound, v => { state.sound = v; save() }, 'Sounds')),
   h('fieldset', {}, h('legend', {}, 'Backup'), h('p', { class: 'quiet' }, 'Your decks, owned cards and pulls as text.'), h('div', { class: 'row' }, button('Copy backup', () => { copy(JSON.stringify(state)); toast('Backup copied') }), button('Restore', () => { close(); askText('Paste your backup', '', 'Replace everything', t => { try { restore(t) } catch { toast('That is not a backup'); return false } location.reload() }, { many: true }) }))),
   h('p', { class: 'quiet small' }, 'A fan-made app. Cards and art © ZUTOMAYO. English names are the ones printed on the cards; English effects are an unofficial translation of the current official text.'),

@@ -8,6 +8,7 @@ import { byName } from '../filter.js'
 import { newMatch, playTurn, card, attack, power, costOf, isNight, nightAt, priority, areaOn, SPACES } from './engine.js'
 import { answer, think, buildDeck, mustPay, THEMES } from './ai.js'
 import { cpuDeck } from './lobby.js'
+import { flipCoin } from './coin.js'
 
 const ME = 0, W = 100, H = 139.7
 const name = i => card(i).name
@@ -157,6 +158,7 @@ export function arena(match, done) {
   }
   async function play() {
     match.g = g; state.match = match; save(); place(); await wait(200)
+    if (!g.turn && !match.flipped) { const now = g; await flipCoin(el, g.night === ME, () => fast); if (gone || g !== now) return; match.flipped = true; save() }
     while (!gone && g.over === null) {
       const now = g, it = playTurn(g); autoOrder = false; let s = it.next()
       while (!s.done) {
@@ -167,8 +169,8 @@ export function arena(match, done) {
     }
     if (!gone) result()
   }
-  const clear = () => { el.querySelectorAll('.panel,.result').forEach(x => x.remove()); for (const n of els.values()) n.remove(); els.clear(); log.length = 0; chosen = []; picking = null; acts.replaceChildren(); say.replaceChildren(); banner.classList.remove('in') }
-  const fresh = cpuToo => { if (cpuToo) match.cpu = cpuDeck(match.level); g = newMatch([match.mine.ids, match.cpu.ids], (Math.random() * 2 ** 31) | 0); clear(); play() }
+  const clear = () => { el.querySelectorAll('.panel,.result,.coin').forEach(x => x.remove()); for (const n of els.values()) n.remove(); els.clear(); log.length = 0; chosen = []; picking = null; acts.replaceChildren(); say.replaceChildren(); banner.classList.remove('in') }
+  const fresh = cpuToo => { if (cpuToo) match.cpu = cpuDeck(match.level); match.flipped = false; g = newMatch([match.mine.ids, match.cpu.ids], (Math.random() * 2 ** 31) | 0); clear(); play() }
   function result() {
     state.match = null; const r = state.record, won = g.over === ME; g.over === 'draw' ? r.drawn++ : won ? r.won++ : r.lost++; save(); won ? sfx.win() : sfx.lose(); buzz(won ? 120 : 40)
     const why = { hp: won ? 'The CPU has no HP left.' : 'You have no HP left.', deck: g.over === 'draw' ? 'Neither deck has enough cards to draw.' : won ? 'The CPU ran out of cards.' : 'You ran out of cards.', pay: won ? "The CPU couldn't pay for its card." : "You couldn't pay for your card.", quit: 'You gave up.' }[g.why]
