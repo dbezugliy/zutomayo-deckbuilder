@@ -122,3 +122,4 @@ fieldset .seg+p,fieldset .chips+p { margin-top:7px }
 .live>.top { background:linear-gradient(#0c0916a8,#0000) } .live>.top .ib { color:#fff; text-shadow:0 1px 4px #000 }
 .opening .peek { transition:opacity .2s } .opening.zoomed .pull-label,.opening.zoomed .peek,.opening.zoomed .streak { opacity:0; pointer-events:none }
 .opening.zoomed .pull-label .ib,.opening.zoomed .skip { opacity:0; pointer-events:none } .opening.zoomed .x { background:#17141fcc; border-radius:50% }
+.arena.slow .disc { transition-duration:1.4s } .arena.slow .bc,.arena.slow .bc .in { transition-duration:.8s } .arena.slow .float { animation-duration:2.4s }

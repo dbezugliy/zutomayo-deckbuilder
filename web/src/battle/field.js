@@ -42,7 +42,7 @@ const SPOTS = [
 export class Field {
   /** host is the element to fill; centre() gives the middle of the free part of the screen, from 0 to 1. */
   constructor(host, centre, tapped) {
-    Object.assign(this, { host, centre, tapped, cards: new Map(), jobs: new Set(), time: 0, pos: 0, sun: 1, yaw: 0, pitch: 0, YAW: 0, PITCH: 0, lean: [0, 0], look: 0, quake: 0, push: 0, side: 0 })
+    Object.assign(this, { host, centre, tapped, cards: new Map(), jobs: new Set(), time: 0, pos: 0, sun: 1, yaw: 0, pitch: 0, YAW: 0, PITCH: 0, lean: [0, 0], look: 0, quake: 0, push: 0, rate: 1, side: 0 })
     const r = this.r = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); r.outputColorSpace = T.LinearSRGBColorSpace; this.ratio = Math.min(devicePixelRatio || 1, 1.75); r.setPixelRatio(this.ratio); r.domElement.className = 'field'; host.prepend(r.domElement)
     this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(60, 1, .1, 500); this.load = new T.TextureLoader(); this.tex = new Map(); this.shared = { uTime: { value: 0 }, uSun: { value: 1 }, uPos: { value: 0 }, uBuild: { value: still() ? 1 : 0 } }
     this.back = this.picture('art/back.webp'); this.world(); this.sparks(); this.touch(); this.resize(); this.run = this.run.bind(this); this.last = performance.now(); this.frame = requestAnimationFrame(this.run)
@@ -181,14 +181,14 @@ export class Field {
     if (this.dead) return; this.frame = requestAnimationFrame(this.run); const dt = Math.min(.05, (now - this.last) / 1000), real = now - this.last; this.last = now; this.time += dt; const t = this.time
     // If the phone can't keep up, draw fewer pixels, once and for good.
     if (real < 400) this.slow = (this.slow ?? 16) * .96 + real * .04; if (!this.eased && t > 3 && this.slow > 30) { this.eased = true; this.ratio = Math.min(1, this.ratio * .62); this.r.setPixelRatio(this.ratio); this.resize() }
-    for (const j of [...this.jobs]) { j.t += dt * 1000; if (j.t < 0) continue; const k = clamp(j.t / j.ms); j.f(k); if (k === 1) { this.jobs.delete(j); j.done() } }
+    for (const j of [...this.jobs]) { j.t += dt * 1000 * this.rate; if (j.t < 0) continue; const k = clamp(j.t / j.ms); j.f(k); if (k === 1) { this.jobs.delete(j); j.done() } }
     const u = this.shared; u.uTime.value = t; u.uPos.value = this.pos; u.uSun.value = this.sun = Math.cos((this.pos - 9) * Math.PI / 9); this.wheel.rotation.z = this.pos * Math.PI / 9; for (const m of this.wheel.children) { m.rotation.z = -this.wheel.rotation.z; const up = m.getWorldPosition(new T.Vector3()).y, k = clamp((up - 40) / 22); m.scale.setScalar(.62 + k * .75); m.material.opacity = .28 + k * .72 }
     for (const c of [...this.cards.values(), ...(this.going || [])]) {
       const k = 1 - Math.exp(-dt * 9); for (const [a, b] of [['x', 'X'], ['y', 'Y'], ['z', 'Z'], ['wide', 'WIDE'], ['turn', 'TURN']]) c[a] += ((c[b] ?? c[a]) - c[a]) * k
       const f = Math.sin(t * 1.1 + c.seed), s = c.wide * (c.pop ?? 1), area = c.slot === 'c'; c.g.position.set(c.x, c.y + c.dy + f * .05 * c.wide, c.z + c.dz); c.g.rotation.set(c.rx + f * .012, c.turn + c.flip + (area ? Math.sin(t * .5 + c.seed) * .28 : Math.sin(t * .7 + c.seed) * .025), c.rz); c.g.scale.set(s, s, s); c.m.uniforms.uDim.value += ((c.DIM ?? 0) - c.m.uniforms.uDim.value) * k
       if (c.slot === 'bz' && c.up && Math.random() < dt * 9 && !still()) this.puff([c.x, .4, c.z], { color: c.m.uniforms.uGlow.value.getHex(), wide: c.wide, tall: .4, speed: .2, size: .16 * c.wide ** .5, life: 1.6, up: 1.1 })
     }
-    for (let i = 0; i < this.max; i++) { const q = this.v[i]; if (q.life > 0) { q.life -= dt; q.vy -= q.g * dt; q.vx *= 1 - dt * 1.2; q.vy *= 1 - dt * .8; q.vz *= 1 - dt * 1.2; q.x += q.vx * dt; q.y = Math.max(.05, q.y + q.vy * dt); q.z += q.vz * dt; this.p.set([q.x, q.y, q.z], i * 3); const k = clamp(q.life / q.full); this.c.set([q.col.r, q.col.g, q.col.b, k], i * 4); this.s[i] = q.size * (.4 + k * .6) } else this.s[i] = 0 }
+    const life = dt; { const dt = life * this.rate; for (let i = 0; i < this.max; i++) { const q = this.v[i]; if (q.life > 0) { q.life -= dt; q.vy -= q.g * dt; q.vx *= 1 - dt * 1.2; q.vy *= 1 - dt * .8; q.vz *= 1 - dt * 1.2; q.x += q.vx * dt; q.y = Math.max(.05, q.y + q.vy * dt); q.z += q.vz * dt; this.p.set([q.x, q.y, q.z], i * 3); const k = clamp(q.life / q.full); this.c.set([q.col.r, q.col.g, q.col.b, k], i * 4); this.s[i] = q.size * (.4 + k * .6) } else this.s[i] = 0 } }
     for (const a of ['position', 'aC', 'aS']) this.dots.attributes[a].needsUpdate = true
     // The camera: your eyes. It breathes, follows a drag, looks where something happens, and shakes when hit.
     if (!this.held() && now - (this.homeT || 0) > 2600) { this.YAW *= 1 - dt * 2.5; this.PITCH *= 1 - dt * 2.5 }

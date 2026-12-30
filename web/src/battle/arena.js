@@ -37,7 +37,7 @@ function flick(title, list, at = 0) {
 }
 
 export function arena(match, done) {
-  let g = match.g, gone = false, chosen = [], picking = null, fast = false, lookDecks = Array.from({ length: 14 }, (_, i) => buildDeck(cards, THEMES[i % THEMES.length]))
+  let g = match.g, gone = false, chosen = [], picking = null, fast = false, slow = false, live = null, lookDecks = Array.from({ length: 14 }, (_, i) => buildDeck(cards, THEMES[i % THEMES.length]))
   // Against a friend, room carries the answers between the phones. Otherwise the computer plays the other side.
   const room = match.room, foe = room ? room.foe : 'CPU', the = room ? foe : 'the CPU', The = room ? foe : 'The CPU'
   const log = [], els = new Map(), hands = new Map()
@@ -48,12 +48,12 @@ export function arena(match, done) {
   const glow = h('div', { class: 'glow-spot', hidden: true })
   const mat = h('div', { class: 'mat' }, h('div', { class: 'mat-under' }), h('div', { class: 'mat-face' }), dialArt, [0, 1].map(w => [zone(w, 'ab', 'Abyss'), zone(w, 'pc', 'Power Charger'), zone(w, 'deck', 'deck')]), glow, atks, ghost, medal, hps)
   const table = h('div', { class: 'table' }, mat), say = h('div', { class: 'say' }), acts = h('div', { class: 'acts' }), scrim = h('div', { class: 'scrim' }), hand = h('div', { class: 'hand' }, scrim), banner = h('div', { class: 'banner', 'aria-live': 'polite' })
-  const PACES = { auto: '1×', fast: '2×', step: 'Step' }, speed = h('button', { class: 'ib text', 'aria-label': 'Speed', onclick: () => { state.pace = { auto: 'fast', fast: 'step', step: 'auto' }[state.pace] || 'auto'; save(); pace(); toast({ auto: 'Normal speed', fast: 'Fast', step: 'Step by step: tap Next when you are ready' }[state.pace]) } }), pace = () => { fast = state.pace === 'fast'; speed.textContent = PACES[state.pace] || '1×'; speed.setAttribute('aria-pressed', String(state.pace !== 'auto')); if (state.pace !== 'step') nextStep?.() }; let nextStep = null
+  const PACES = { slow: '0.5×', auto: '1×', fast: '2×', step: 'Step' }, speed = h('button', { class: 'ib text', 'aria-label': 'Speed', onclick: () => { state.pace = { slow: 'auto', auto: 'fast', fast: 'step', step: 'slow' }[state.pace] || 'auto'; save(); pace(); toast({ slow: 'Half speed', auto: 'Normal speed', fast: 'Fast', step: 'Step by step: tap Next when you are ready' }[state.pace]) } }), pace = () => { fast = state.pace === 'fast'; slow = state.pace === 'slow'; el.classList.toggle('slow', slow); if (live) live.rate = slow ? .5 : 1; speed.textContent = PACES[state.pace] || '1×'; speed.setAttribute('aria-pressed', String(state.pace !== 'auto')); if (state.pace !== 'step') nextStep?.() }; let nextStep = null
   const VIEWS = { '2d': '2D', '3d': '3D', live: 'Live' }, look = v => { state.view = v; save(); cam.home(); enterLive(); place() }, flat = h('button', { class: 'ib text', 'aria-label': 'Change the view', onclick: () => { look({ '2d': '3d', '3d': 'live', live: '2d' }[state.view]); toast({ '2d': 'Flat view', '3d': '3D view', live: 'Immersive view' }[state.view]) } })
   const el = h('div', { class: 'arena' }, h('div', { class: 'top' }, iconButton('more', 'Match menu', () => menu()), st[1], flat, speed), table, h('div', { class: 'low' }, st[0], say), hand, acts, banner)
   const close = layer(el, 'full arena-layer', () => { gone = true; removeEventListener('resize', place); live?.end(); live = null; globalThis.Native?.awake?.(false); room?.end(); done() }); el.parentNode.back = () => { menu(); return true }
   addEventListener('resize', place)
-  let hurry; const wait = ms => still() ? new Promise(r => setTimeout(r, Math.min(ms, 250))) : new Promise(r => { const t = setTimeout(r, fast ? ms * .42 : ms); hurry = () => { clearTimeout(t); r() } })
+  let hurry; const wait = ms => new Promise(r => { const t = setTimeout(r, fast ? ms * .42 : slow ? ms * 2 : ms); hurry = () => { clearTimeout(t); r() } })
   banner.onclick = () => hurry?.(); pace()
   /** Step by step: nothing goes on until you tap Next. Meanwhile every card on the table can be tapped and read. */
   const step = (text, label = 'Next', ...more) => state.pace !== 'step' || gone ? Promise.resolve() : new Promise(r => { up = false; deal(); const go = nextStep = () => { nextStep = null; acts.replaceChildren(); say.replaceChildren(); r() }; say.replaceChildren(h('p', { class: 'tip' }, text), ...more); acts.replaceChildren(button(label, () => go(), 'main')) })
@@ -72,14 +72,14 @@ export function arena(match, done) {
     addEventListener('pointerup', table.drop = e => { if (gone) { removeEventListener('pointermove', table.drag); removeEventListener('pointerup', table.drop); return } if (!from) return; from = null; mat.classList.remove('now'); if (!cam.moved) { if (e.timeStamp - cam.last < 320) cam.home(); cam.last = e.timeStamp; if (!e.target.closest?.('.bc,.zone')) hurry?.() } })
   }
   // The immersive view. Its world is only loaded when somebody wants to see it.
-  let live = null, opening_ = false
+  let opening_ = false
   const labels = [0, 1].map(w => h('div', { class: 'live-atk ' + (w ? 'them' : 'me') }, h('b'), h('span'))), chip = (w, k) => h('button', { class: `live-pile w${w} ${k}`, onclick: () => pile(w, k) }), chips = [0, 1].map(w => [chip(w, 'pc'), chip(w, 'ab')]), hud = h('div', { class: 'live-hud' }, labels, chips); table.append(hud)
   async function enterLive() {
     if (state.view !== 'live') { live?.end(); live = null; return } if (live || opening_ || gone) return; opening_ = true
     try {
       const { Field } = await import('./field.js'); if (gone || state.view !== 'live') return
       live = new Field(el, () => { const a = table.getBoundingClientRect(), b = el.getBoundingClientRect(); return (a.top + a.height * .5 - b.top) / b.height }, c => { if (c && canPlay() && chosen.includes(c.u)) tap(g.p[ME].hand.find(i => i.u === c.u)); else if (c && (c.up || c.w === ME)) view(c.card); else if (c) toast('That card is face down'); else hurry?.() })
-      live.pos = g.pos; live.drawn = () => { for (const w of [0, 1]) { const [x, y] = live.spot(w); labels[w].style.transform = `translate(${Math.max(34, Math.min(live.w - 34, x))}px,${Math.max(w ? 54 : 60, y - table.offsetTop)}px) translate(-50%,-100%)` } }; place()
+      live.pos = g.pos; live.rate = slow ? .5 : 1; live.drawn = () => { for (const w of [0, 1]) { const [x, y] = live.spot(w); labels[w].style.transform = `translate(${Math.max(34, Math.min(live.w - 34, x))}px,${Math.max(w ? 54 : 60, y - table.offsetTop)}px) translate(-50%,-100%)` } }; place()
     } catch (e) { console.error(e); live = null; state.view = '3d'; save(); toast('This phone can\'t show the immersive view'); place() } finally { opening_ = false }
   }
   /** The world has its own version of what just happened, if it is showing. */
@@ -132,7 +132,7 @@ export function arena(match, done) {
   /** The medal jumps from space to space instead of sliding. */
   async function hop(from, to, ms) {
     const place_ = p => { const a = (p * 20 + (g.night === ME ? 180 : 0)) * Math.PI / 180; return [CX + RING * Math.sin(a), CY - RING * Math.cos(a)] }, [x, y] = place_(from), [u, v] = place_(to), far = Math.hypot(u - x, v - y), lift = 12 + Math.min(40, far * .3), at = (k, up) => `translate3d(${x + (u - x) * k}px,${y + (v - y) * k - up * lift * .55}px,${2 + up * lift * 1.6}px) scale(${1 + up * .28})`
-    if (fast) ms *= .55; if (!still()) { const run = medal.animate([{ transform: at(0, 0), easing: 'cubic-bezier(.2,.7,.4,1)' }, { transform: at(.5, 1), easing: 'cubic-bezier(.6,0,.8,.3)' }, { transform: at(1, 0) }], { duration: ms, fill: 'forwards' }); await new Promise(r => { run.onfinish = run.oncancel = r; setTimeout(r, ms + 250) }); clockAt(medal, to); run.cancel() } else clockAt(medal, to)
+    if (fast) ms *= .55; if (slow) ms *= 2; if (!still()) { const run = medal.animate([{ transform: at(0, 0), easing: 'cubic-bezier(.2,.7,.4,1)' }, { transform: at(.5, 1), easing: 'cubic-bezier(.6,0,.8,.3)' }, { transform: at(1, 0) }], { duration: ms, fill: 'forwards' }); await new Promise(r => { run.onfinish = run.oncancel = r; setTimeout(r, ms + 250) }); clockAt(medal, to); run.cancel() } else clockAt(medal, to)
     sfx.hop(); buzz(5); await wait(ms * .16)
   }
   const clockAt = (n, p) => { const a = (p * 20 + (g.night === ME ? 180 : 0)) * Math.PI / 180; n.style.transform = `translate3d(${CX + RING * Math.sin(a)}px,${CY - RING * Math.cos(a)}px,2px)` }
@@ -270,7 +270,7 @@ export function arena(match, done) {
   const line = t => { log.push(`Turn ${g.turn}: ${t}`) }, who = w => w ? foe : 'You'
   async function say1(title, text, ms = 1100, cls = '') { banner.className = 'banner in ' + cls; banner.replaceChildren(h('b', {}, title), text ? h('p', {}, text) : ''); await wait(ms); banner.classList.remove('in') }
   const pop = (n, text, cls) => { const t = n.querySelector('.tag'); t.textContent = text; t.className = 'tag ' + cls; void t.offsetWidth; t.classList.add('go') }
-  function float(w, text, cls) { const f = h('div', { class: 'float ' + cls, style: `left:${CX}px;top:${w ? 150 : 272}px` }, text); mat.append(f); setTimeout(() => f.remove(), 1200) }
+  function float(w, text, cls) { const f = h('div', { class: 'float ' + cls, style: `left:${CX}px;top:${w ? 150 : 272}px` }, text); mat.append(f); setTimeout(() => f.remove(), slow ? 2400 : 1200) }
   const show = {
     async redraw(e) { line(`${who(e.w)} redrew ${e.n}`); place(); if (e.w) await say1(`${foe} redraws ${e.n}`, '', 700) },
     async reveal(e) { for (const p of g.p) for (const k of ['bz', 'a', 'b']) if (p[k] && (e.first || k !== 'bz')) p[k].hiddenNow = true; place(); await wait(520); await say1('Yaa!', '', 380, 'shout'); for (const p of g.p) for (const k of ['bz', 'a', 'b']) if (p[k]) delete p[k].hiddenNow; sfx.flip(); buzz(14); place(); showLive('reveal')

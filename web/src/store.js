@@ -18,7 +18,7 @@ export function clean(raw) {
   if (raw && (raw.v || 1) < 2) { s.theme = raw.theme === 'day' ? 'light' : 'dark'; }
   if (raw && (raw.v || 1) < 4) s.free = false // The official rule became the default.
   if (!['2d', '3d', 'live'].includes(s.view)) s.view = '2d'
-  if (!['auto', 'fast', 'step'].includes(s.pace)) s.pace = 'auto'
+  if (!['slow', 'auto', 'fast', 'step'].includes(s.pace)) s.pace = 'auto'
   s.v = 4; delete s.record // Wins and losses are not kept.
   s.name = String(s.name || '').slice(0, 16)
   if (!COLOURS.some(c => c[0] === s.colour)) s.colour = 'purple'
