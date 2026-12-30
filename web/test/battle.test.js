@@ -159,3 +159,15 @@ test('house rule: with no Character out there is nothing to choose, and whole ma
   const { answer, buildDeck, THEMES } = await import('../src/battle/ai.js')
   for (let n = 0; n < 60; n++) { const m = newMatch([buildDeck(cards, THEMES[n % THEMES.length]), buildDeck(cards, THEMES[(n * 5 + 1) % THEMES.length])], n); m.free = true; let t = 0; while (m.over === null && t++ < 60) run(m, a => a.kind === 'set' ? m.p[a.who].hand.slice(0, a.max).map(i => i.u) : a.kind === 'first' ? m.p[a.who].hand[0].u : answer(a, m)); assert.notEqual(m.over, null); for (const p of m.p) assert.equal(p.deck.length + p.hand.length + p.pc.length + p.ab.length + ['bz', 'a', 'b', 'c'].filter(k => p[k]).length + (p.extra?.length || 0) <= 20, true) }
 })
+test('Q50: naming a card means the whole name, and the player picks which hidden card to turn over', () => {
+  for (const [pick, extra] of [[1, 100], [0, 0]]) {
+    const g = board({ bz: '1st_65', pc: P(3), hand: ['3rd_59'] }, { bz: '1st_65', hand: ['1st_66', '1st_66', '1st_9'] }), asked = []
+    const log = play(g, ['3rd_59'], ['1st_66'], a => { asked.push(a.kind); return a.kind === 'name' ? '1st_9' : a.kind === 'blind' ? pick : undefined })
+    assert.deepEqual(asked.filter(k => k === 'name' || k === 'blind'), ['name', 'blind']); assert.equal(battleOf(log)[0], 50 + extra)
+  }
+})
+test('Ground Rules 9.1.3: a card may be set without the Power for it; it does nothing but still becomes Power', () => {
+  const dear = cards.find(c => c.kind === 'Enchant' && c.cost >= 3 && c.power >= 1).id
+  const g = board({ bz: '1st_65', hand: [dear] }, { bz: '1st_65' }), log = play(g, [dear], [VAN])
+  assert.ok(!log.some(e => e.e === 'fx' && e.w === 0)); assert.ok(g.p[0].pc.some(i => i.id === dear)); assert.equal(power(g, 0), byId[dear].power)
+})

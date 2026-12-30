@@ -10,7 +10,8 @@
   "dependencies": {
     "@fontsource-variable/archivo": "^5.0.0",
     "@fontsource/cinzel": "^6.0.0",
-    "@fontsource/uncial-antiqua": "^6.0.0"
+    "@fontsource/uncial-antiqua": "^6.0.0",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "vite": "^8.4.6"

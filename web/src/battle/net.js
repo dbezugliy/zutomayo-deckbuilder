@@ -4,7 +4,7 @@
 import { check } from '../rules.js'
 import { Relay } from './relay.js'
 
-export const PROTO = 1
+export const PROTO = 2
 /** Makes a friend's answer safe to hand to the rules, which check the rest themselves. */
 export function tidy(kind, v, byId) {
   if (['mulligan', 'set', 'pick', 'sort'].includes(kind)) return Array.isArray(v) ? v.filter(Number.isInteger).slice(0, 40) : []
@@ -12,6 +12,7 @@ export function tidy(kind, v, byId) {
   if (kind === 'name') return typeof v === 'string' && Object.hasOwn(byId, v) ? v : '1st_1'
   if (kind === 'time') return Number.isInteger(v) && v >= 0 && v < 18 ? v : 0
   if (kind === 'number') return Number.isInteger(v) && v >= 0 && v <= 5 ? v : 0
+  if (kind === 'blind') return Number.isInteger(v) && v >= 0 && v < 40 ? v : 0
   return Number.isInteger(v) ? v : undefined
 }
 const BEAT = 4000, GONE = 14000
@@ -32,6 +33,7 @@ export class Room {
   pulse() {
     if (this.m) this.tell({ t: 'p', m: this.m, have: this.have(), again: this.again[0], quit: this.gaveUp })
     else if (this.role === 'join') this.hello()
+    else this.tell({ t: 'who' }) // A friend who connected first said hello to nobody, so ask.
   }
   have() { let k = 0; while (k in this.got) k++; return k }
   hello() { this.tell({ t: 'hi', v: PROTO, cards: Object.keys(this.byId).length, name: this.me.name, ids: this.me.ids }) }
@@ -43,6 +45,7 @@ export class Room {
     if (this.foeId) { this.last = Date.now(); if (!this.up) { this.up = true; if (this.m) this.on('back') } }
     if (o.t === 'no' && !this.m && (!o.to || o.to === this.relay.id)) { this.end(false); return this.on('refused', String(o.why || '').slice(0, 120)) }
     if (o.t === 'bye' && this.foeId) { this.end(false); return this.on('gone') }
+    if (o.t === 'who' && this.role === 'join' && !this.m) return this.hello()
     if (o.t === 'hi') {
       if (this.foeId) { if (this.role === 'host' && this.m) this.deal(); return }
       const why = o.v !== PROTO || o.cards !== Object.keys(this.byId).length ? 'Both phones need the same version of the app.' : !this.legal(o.ids) ? 'That deck is not allowed.' : ''

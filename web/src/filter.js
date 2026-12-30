@@ -36,3 +36,29 @@ export function byName(cards, text) {
   const score = c => { const n = plain(c.name); return n === t ? 0 : n.startsWith(t) ? 1 : n.includes(t) ? 2 : 3 }
   return cards.filter(c => { const n = plain(c.name + ' ' + c.ja + ' ' + code(c)); return words.every(w => n.includes(w)) }).sort((a, b) => score(a) - score(b) || a.set - b.set || a.no - b.no)
 }
+
+/** How many letters are wrong between two words: swapped, missing, added or different ones. */
+function slips(a, b, most) {
+  if (Math.abs(a.length - b.length) > most) return most + 1
+  let two = [], one = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i]; for (let j = 1; j <= b.length; j++) { row[j] = Math.min(one[j] + 1, row[j - 1] + 1, one[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], two[j - 2] + 1) }
+    two = one; one = row
+  }
+  return one[b.length]
+}
+/** Names that are close to what was typed, best first. Small spelling mistakes and unfinished words are fine. */
+export function nearNames(cards, text) {
+  const cut = t => t.split(/[ \-()]+/).filter(Boolean), words = cut(plain(text)); if (!words.length) return []
+  const all = words.join(''), out = []
+  for (const c of cards) {
+    const n = plain(c.name), parts = [...cut(n), ...cut(plain(c.ja))]; let cost = 0
+    for (const w of words) {
+      const most = w.length < (words.length > 1 ? 3 : 4) ? 0 : w.length < 7 ? 1 : 2
+      cost += Math.min(...parts.map(p => p === w ? 0 : p.startsWith(w) ? .2 : w.length > 2 && p.includes(w) ? .5 : Math.min(1 + slips(w, p, most), 1.3 + slips(w, p.slice(0, w.length), most)) > 1.3 + most ? 9 : 1 + Math.min(slips(w, p, most), slips(w, p.slice(0, w.length), most) + .3)))
+    }
+    const flat = cut(n).join(''); if (flat === all) cost = -1; else if (flat.includes(all) && all.length > 2) cost = Math.min(cost, .4)
+    if (cost < 9) out.push([cost, c])
+  }
+  return out.sort((a, b) => a[0] - b[0] || a[1].set - b[1].set || a[1].no - b[1].no).map(x => x[1])
+}

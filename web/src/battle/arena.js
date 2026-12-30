@@ -4,7 +4,7 @@ import { h, icon, iconButton, button, layer, sheet, ask, toast, attr, stars } fr
 import { thumb, still } from '../foil.js'
 import { view } from '../viewer.js'
 import { sfx } from '../sound.js'
-import { byName } from '../filter.js'
+import { nearNames } from '../filter.js'
 import { newMatch, checksum, playTurn, card, attack, power, costOf, isNight, nightAt, priority, areaOn, SPACES } from './engine.js'
 import { answer, think, buildDeck, mustPay, THEMES } from './ai.js'
 import { cpuDeck } from './lobby.js'
@@ -25,6 +25,17 @@ const spot = (w, k) => { const [x, y, sz] = SPOT[k], hh = sz * H / W; return w ?
 /** Where the HP counter sits: 100 at the middle of the mat, 0 at the player's own edge. */
 const track = (w, hp) => { const y = 421.8 - hp * 1.843; return w ? [MW - 369.6, MH - y] : [369.6, y] }
 
+/** Large cards in a row. Swipe or use the arrows; what the middle one does is written below it. */
+function flick(title, list, at = 0) {
+  sheet(title, () => {
+    const row = h('div', { class: 'flick-row' }, list.map(c => h('button', { class: 'pic', 'aria-label': `${c.name}, open`, onclick: () => view(c, list) }, h('img', { src: thumb(c.id), alt: '' })))), words = h('div', { class: 'flick-words' }), where = h('span', { class: 'quiet' }); let now = -1
+    const go = k => row.children[Math.max(0, Math.min(list.length - 1, k))].scrollIntoView({ inline: 'center', block: 'nearest', behavior: still() ? 'auto' : 'smooth' }), prev = iconButton('back', 'Previous card', () => go(now - 1)), next = iconButton('next', 'Next card', () => go(now + 1))
+    const read = () => { const mid = row.scrollLeft + row.clientWidth / 2; let best = 0, d = 1e9; [...row.children].forEach((b, k) => { const x = Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid); if (x < d) { d = x; best = k } }); if (best === now) return; now = best; const c = list[now]; [...row.children].forEach((b, k) => b.classList.toggle('mid', k === now)); where.textContent = `${now + 1} of ${list.length}`; prev.disabled = !now; next.disabled = now === list.length - 1
+      words.replaceChildren(h('b', {}, c.name), h('p', {}, `${c.kind === 'Character' ? `Night ${c.night}, Day ${c.day}. ` : c.kind + '. '}Cost ${c.cost ? '✦' + c.cost : 0}${c.power ? `, gives ✦${c.power}` : ''}.`), h('p', { class: 'quiet' }, c.effect || 'No effect.')) }
+    row.onscroll = read; requestAnimationFrame(() => { const b = row.children[at]; row.scrollLeft = b.offsetLeft + b.offsetWidth / 2 - row.clientWidth / 2; read() }); return [row, h('div', { class: 'flick-bar' }, prev, where, next), words]
+  })
+}
+
 export function arena(match, done) {
   let g = match.g, gone = false, chosen = [], picking = null, fast = false, lookDecks = Array.from({ length: 14 }, (_, i) => buildDeck(cards, THEMES[i % THEMES.length]))
   // Against a friend, room carries the answers between the phones. Otherwise the computer plays the other side.
@@ -37,19 +48,21 @@ export function arena(match, done) {
   const glow = h('div', { class: 'glow-spot', hidden: true })
   const mat = h('div', { class: 'mat' }, h('div', { class: 'mat-under' }), h('div', { class: 'mat-face' }), dialArt, [0, 1].map(w => [zone(w, 'ab', 'Abyss'), zone(w, 'pc', 'Power Charger'), zone(w, 'deck', 'deck')]), glow, atks, ghost, medal, hps)
   const table = h('div', { class: 'table' }, mat), say = h('div', { class: 'say' }), acts = h('div', { class: 'acts' }), scrim = h('div', { class: 'scrim' }), hand = h('div', { class: 'hand' }, scrim), banner = h('div', { class: 'banner', 'aria-live': 'polite' })
-  const speed = h('button', { class: 'ib text', 'aria-label': 'Fast animations', 'aria-pressed': 'false', onclick: () => { fast = !fast; speed.setAttribute('aria-pressed', String(fast)) } }, '2×')
-  const flat = h('button', { class: 'ib text', 'aria-label': 'Switch between flat and 3D view', onclick: () => { state.view = state.view === '3d' ? '2d' : '3d'; save(); cam.home(); place() } })
+  const PACES = { auto: '1×', fast: '2×', step: 'Step' }, speed = h('button', { class: 'ib text', 'aria-label': 'Speed', onclick: () => { state.pace = { auto: 'fast', fast: 'step', step: 'auto' }[state.pace] || 'auto'; save(); pace(); toast({ auto: 'Normal speed', fast: 'Fast', step: 'Step by step: tap Next when you are ready' }[state.pace]) } }), pace = () => { fast = state.pace === 'fast'; speed.textContent = PACES[state.pace] || '1×'; speed.setAttribute('aria-pressed', String(state.pace !== 'auto')); if (state.pace !== 'step') nextStep?.() }; let nextStep = null
+  const VIEWS = { '2d': '2D', '3d': '3D', live: 'Live' }, look = v => { state.view = v; save(); cam.home(); enterLive(); place() }, flat = h('button', { class: 'ib text', 'aria-label': 'Change the view', onclick: () => { look({ '2d': '3d', '3d': 'live', live: '2d' }[state.view]); toast({ '2d': 'Flat view', '3d': '3D view', live: 'Immersive view' }[state.view]) } })
   const el = h('div', { class: 'arena' }, h('div', { class: 'top' }, iconButton('more', 'Match menu', () => menu()), st[1], flat, speed), table, h('div', { class: 'low' }, st[0], say), hand, acts, banner)
-  const close = layer(el, 'full arena-layer', () => { gone = true; removeEventListener('resize', place); globalThis.Native?.awake?.(false); room?.end(); done() }); el.parentNode.back = () => { menu(); return true }
+  const close = layer(el, 'full arena-layer', () => { gone = true; removeEventListener('resize', place); live?.end(); live = null; globalThis.Native?.awake?.(false); room?.end(); done() }); el.parentNode.back = () => { menu(); return true }
   addEventListener('resize', place)
   let hurry; const wait = ms => still() ? new Promise(r => setTimeout(r, Math.min(ms, 250))) : new Promise(r => { const t = setTimeout(r, fast ? ms * .42 : ms); hurry = () => { clearTimeout(t); r() } })
-  banner.onclick = () => hurry?.()
+  banner.onclick = () => hurry?.(); pace()
+  /** Step by step: nothing goes on until you tap Next. Meanwhile every card on the table can be tapped and read. */
+  const step = (text, label = 'Next', ...more) => state.pace !== 'step' || gone ? Promise.resolve() : new Promise(r => { up = false; deal(); const go = nextStep = () => { nextStep = null; acts.replaceChildren(); say.replaceChildren(); r() }; say.replaceChildren(h('p', { class: 'tip' }, text), ...more); acts.replaceChildren(button(label, () => go(), 'main')) })
 
   // The camera. In 3D the mat lies on a table and can be turned by dragging; a double tap puts it back.
   const cam = { tilt: 37, yaw: 0, moved: false, last: 0,
     home() { this.tilt = 37; this.yaw = 0; this.aim() },
     aim() {
-      const deep = state.view === '3d', W_ = table.clientWidth, H_ = table.clientHeight, s = deep ? Math.min(W_ / MW * .93, H_ / 330) : Math.min((W_ - 4) / MW, (H_ - 6) / (MH + 34)); el.classList.toggle('deep', deep); flat.textContent = deep ? '2D' : '3D'
+      const deep = state.view === '3d', W_ = table.clientWidth, H_ = table.clientHeight, s = deep ? Math.min(W_ / MW * .93, H_ / 330) : Math.min((W_ - 4) / MW, (H_ - 6) / (MH + 34)); el.classList.toggle('deep', deep); flat.textContent = VIEWS[state.view]; el.classList.toggle('live', state.view === 'live')
       this.s = s; mat.style.transform = deep ? `translate(-50%,-50%) translateY(${H_ * .02}px) rotateX(${this.tilt}deg) rotateZ(${this.yaw}deg) scale3d(${s},${s},${s})` : `translate(-50%,-50%) translateY(${17 * s}px) scale3d(${s},${s},${s})`
     } }
   { let from = null
@@ -58,6 +71,19 @@ export function arena(match, done) {
     addEventListener('pointermove', table.drag = e => { if (!from || gone) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (!cam.moved && Math.hypot(dx, dy) < 9) return; cam.moved = true; if (state.view !== '3d') return; mat.classList.add('now'); cam.yaw = Math.max(-75, Math.min(75, from[2] + dx * .3 * from[4])); cam.tilt = Math.max(8, Math.min(64, from[3] + dy * .2 * from[4])); cam.aim() })
     addEventListener('pointerup', table.drop = e => { if (gone) { removeEventListener('pointermove', table.drag); removeEventListener('pointerup', table.drop); return } if (!from) return; from = null; mat.classList.remove('now'); if (!cam.moved) { if (e.timeStamp - cam.last < 320) cam.home(); cam.last = e.timeStamp; if (!e.target.closest?.('.bc,.zone')) hurry?.() } })
   }
+  // The immersive view. Its world is only loaded when somebody wants to see it.
+  let live = null, opening_ = false
+  const labels = [0, 1].map(w => h('div', { class: 'live-atk ' + (w ? 'them' : 'me') }, h('b'), h('span'))), chip = (w, k) => h('button', { class: `live-pile w${w} ${k}`, onclick: () => pile(w, k) }), chips = [0, 1].map(w => [chip(w, 'pc'), chip(w, 'ab')]), hud = h('div', { class: 'live-hud' }, labels, chips); table.append(hud)
+  async function enterLive() {
+    if (state.view !== 'live') { live?.end(); live = null; return } if (live || opening_ || gone) return; opening_ = true
+    try {
+      const { Field } = await import('./field.js'); if (gone || state.view !== 'live') return
+      live = new Field(el, () => { const a = table.getBoundingClientRect(), b = el.getBoundingClientRect(); return (a.top + a.height * .5 - b.top) / b.height }, c => { if (c && canPlay() && chosen.includes(c.u)) tap(g.p[ME].hand.find(i => i.u === c.u)); else if (c && (c.up || c.w === ME)) view(c.card); else if (c) toast('That card is face down'); else hurry?.() })
+      live.pos = g.pos; live.drawn = () => { for (const w of [0, 1]) { const [x, y] = live.spot(w); labels[w].style.transform = `translate(${Math.max(34, Math.min(live.w - 34, x))}px,${Math.max(w ? 54 : 60, y - table.offsetTop)}px) translate(-50%,-100%)` } }; place()
+    } catch (e) { console.error(e); live = null; state.view = '3d'; save(); toast('This phone can\'t show the immersive view'); place() } finally { opening_ = false }
+  }
+  /** The world has its own version of what just happened, if it is showing. */
+  const showLive = async (what, ...a) => { if (live) try { await live[what]?.(...a) } catch (e) { console.error(e) } }
   /** A place on the glass as mat units, close enough to start a glide from. */
   const onMat = r => { const m = mat.getBoundingClientRect(); return { x: (r.left - m.left) / m.width * MW, y: (r.top - m.top) / m.height * MH, w: r.width / m.width * MW } }
 
@@ -82,7 +108,12 @@ export function arena(match, done) {
       if (w) p.hand.forEach((i, n) => put(i, w, { x: MW / 2 + (n - p.hand.length / 2) * 21, y: -36, w: 27, rot: 180 }, { up: false, z: deep ? 4 + n * .4 : 1 + n * .3, lift: 0 }))
     }
     if (picking && picking.kind !== 'mulligan') chosen.forEach((u, n) => { const i = g.p[ME].hand.find(x => x.u === u); if (i) put(i, ME, spot(ME, picking.kind === 'first' ? 'bz' : n ? 'b' : 'a'), { z: 6 }) })
-    deal(); cam.aim(); for (const [u, n] of els) if (!n.seen) { n.remove(); els.delete(u) }
+    if (live) {
+      const want = [], stand = (i, w, slot, up_) => i && want.push({ u: i.u, id: i.id, card: card(i), w, slot, up: up_ ?? !i.hiddenNow, dim: slot === 'c' && !areaOn(g, w) })
+      for (const w of [0, 1]) { const p = g.p[w]; for (const k of ['bz', 'a', 'b', 'c']) stand(p[k], w, k); (p.extra || []).forEach(i => stand(i, w, 'b')) }
+      if (picking && picking.kind !== 'mulligan') chosen.forEach((u, n) => stand(g.p[ME].hand.find(x => x.u === u), ME, picking.kind === 'first' ? 'bz' : n ? 'b' : 'a', true)); live.sync(want, g.night === ME, g.pos)
+    }
+    deal(); cam.aim(); live?.resize(); for (const [u, n] of els) if (!n.seen) { n.remove(); els.delete(u) }
     paint()
   }
   function paint() {
@@ -91,11 +122,18 @@ export function arena(match, done) {
       hps[w].style.transform = `translate3d(${x}px,${y}px,1px)`; hps[w].classList.toggle('low', p.hp <= 30); s.querySelector('.hp').textContent = `${p.hp} HP`; s.querySelector('.hp').classList.toggle('low', p.hp <= 30)
       s.querySelector('.pow').textContent = `✦ ${pow}`; s.querySelector('.pow').setAttribute('aria-label', `${pow} Power`); s.querySelector('.left').textContent = `Deck ${p.deck.length}`; s.classList.toggle('first', g.turn > 0 && priority(g) === w); s.querySelector('.who').textContent = `${w ? foe : 'You'} ${g.night === w ? '☾' : '☀'}`
       const a = atks[w], shut = g.p.some(x => x.bz?.hiddenNow); a.querySelector('b').textContent = g.turn && !shut ? v : ''; a.querySelector('span').textContent = !g.turn || shut ? '' : !p.bz ? 'Empty' : poor ? `Needs ✦${costOf(g, w, p.bz)}` : 'Attack'; a.classList.toggle('zero', !v); a.hidden = !g.turn || shut || !g.p.some(x => x.bz)
+      const l = labels[w]; l.hidden = a.hidden || !p.bz; l.firstChild.textContent = v; l.lastChild.textContent = poor ? `Needs ✦${costOf(g, w, p.bz)}` : 'Attack'; for (const [n, k] of [[0, 'pc'], [1, 'ab']]) chips[w][n].replaceChildren(h('b', {}, k === 'pc' ? `Power ✦${pow}` : 'Abyss'), h('span', {}, `${p[k].length} ${p[k].length === 1 ? 'card' : 'cards'}`))
       if (p.c) node(p.c, w).classList.toggle('dim', !areaOn(g, w))
     }
     // The side of the clock you play for is the one nearest to you.
     dialArt.style.transform = `translate(-50%,-50%) rotate(${g.night === ME ? 180 : 0}deg)`; clockAt(medal, g.pos); mat.setAttribute('aria-label', `Turn ${Math.max(1, g.turn)}, ${spaceName(g.pos)}`); el.classList.toggle('day', !isNight(g))
     const mv = picking && ['set', 'first'].includes(picking.kind) ? chosen.reduce((a, u) => a + card(g.p[ME].hand.find(i => i.u === u)).clock, 0) : 0; ghost.hidden = !mv; clockAt(ghost, g.pos + mv)
+  }
+  /** The medal jumps from space to space instead of sliding. */
+  async function hop(from, to, ms) {
+    const place_ = p => { const a = (p * 20 + (g.night === ME ? 180 : 0)) * Math.PI / 180; return [CX + RING * Math.sin(a), CY - RING * Math.cos(a)] }, [x, y] = place_(from), [u, v] = place_(to), far = Math.hypot(u - x, v - y), lift = 12 + Math.min(40, far * .3), at = (k, up) => `translate3d(${x + (u - x) * k}px,${y + (v - y) * k - up * lift * .55}px,${2 + up * lift * 1.6}px) scale(${1 + up * .28})`
+    if (fast) ms *= .55; if (!still()) { const run = medal.animate([{ transform: at(0, 0), easing: 'cubic-bezier(.2,.7,.4,1)' }, { transform: at(.5, 1), easing: 'cubic-bezier(.6,0,.8,.3)' }, { transform: at(1, 0) }], { duration: ms, fill: 'forwards' }); await new Promise(r => { run.onfinish = run.oncancel = r; setTimeout(r, ms + 250) }); clockAt(medal, to); run.cancel() } else clockAt(medal, to)
+    sfx.hop(); buzz(5); await wait(ms * .16)
   }
   const clockAt = (n, p) => { const a = (p * 20 + (g.night === ME ? 180 : 0)) * Math.PI / 180; n.style.transform = `translate3d(${CX + RING * Math.sin(a)}px,${CY - RING * Math.cos(a)}px,2px)` }
 
@@ -146,17 +184,21 @@ export function arena(match, done) {
       else if (!o.way && e.type === 'pointerup') { if (!o.c) return raise(false); const k = mine().indexOf(o.c.i); if (!up) { focus = Math.max(0, k); raise(true) } else if (k !== Math.round(focus)) { focus = k; deal(); tellFocus() } else view(card(o.c.i), mine().map(card)) }
     }
   }
+  /** Small pictures of cards to tap and read while the match waits. */
+  const readRow = l => l.length ? h('div', { class: 'read-row' }, l.map(i => h('button', { onclick: () => view(card(i), l.map(card)) }, h('img', { src: thumb(i.id), alt: '' }), h('div', {}, h('b', {}, name(i)), h('p', {}, card(i).effect.replace('\n', ' ') || 'No effect.'))))) : ''
   // Reading a card.
   function tell(i) {
     const c = card(i), w = g.p[ME].hand.includes(i) ? ME : null, need = w === ME ? mustPay(i) : 0, have = g.p[ME].ab.length
     say.replaceChildren(h('button', { class: 'about', onclick: () => view(c) }, attr(c.attr, 22), h('div', {}, h('b', {}, c.name), h('p', {}, [c.kind === 'Character' ? `Night ${c.night}, Day ${c.day}. ` : c.kind + '. ', `Cost ${c.cost ? '✦' + c.cost : 0}, clock ${c.clock}${c.power ? `, gives ✦${c.power}` : ''}.`]), c.effect && h('p', { class: 'fx' }, c.effect.replace('\n', ' ')), w === ME && c.cost > power(g, ME) && h('p', { class: 'warn' }, `You have ✦${power(g, ME)}, so ${c.kind === 'Character' ? 'it would have 0 Attack and no effect' : 'its effect would not work'}.`), need > have && h('p', { class: 'warn' }, `You would lose: it needs ${need} cards in your Abyss, and you have ${have}.`))))
   }
   function tap(i) {
-    const n = els.get(i.u); if (!n) return
+    const n = els.get(i.u); if (!n || !i) return
     if (canPlay() && chosen.includes(i.u)) { chosen = chosen.filter(u => u !== i.u); sfx.slide(); picking.draw(); up = true; focus = mine().findIndex(x => x.u === i.u); place(); return tellFocus() }
+    for (const w of [0, 1]) for (const k of ['pc', 'ab']) if (g.p[w][k].includes(i)) return pile(w, k, i)
     if (n.up) view(card(i)); else if (g.p[0].deck.includes(i) || g.p[1].deck.includes(i)) toast('Decks are face down')
   }
-  const pile = (w, k) => { const l = g.p[w][k]; if (l.length) sheet(`${w ? `${foe}'s` : 'Your'} ${k === 'ab' ? 'Abyss' : 'Power Charger'}`, () => h('div', { class: 'grid scroll' }, [...l].reverse().map(i => h('button', { class: 'pic', 'aria-label': name(i), onclick: () => view(card(i), l.map(card)) }, h('img', { src: thumb(i.id), alt: '' }))))) }
+  /** Looking through a pile: large cards side by side, swipe from one to the next. */
+  const pile = (w, k, at) => { const l = [...g.p[w][k]].reverse(); if (!l.length) return toast(`${w ? `${foe}'s` : 'Your'} ${k === 'ab' ? 'Abyss' : 'Power Charger'} is empty`); flick(`${w ? `${foe}'s` : 'Your'} ${k === 'ab' ? 'Abyss' : 'Power Charger'}`, l.map(card), Math.max(0, at ? l.findIndex(i => i.u === at.u) : 0)) }
 
   // Questions. Each returns a promise with the answer.
   const tipBox = t => () => h('p', { class: 'tip' }, t)
@@ -192,7 +234,9 @@ export function arena(match, done) {
   let autoOrder = false
   const number = a => panel('Advance the clock by', end => h('div', { class: 'chips big' }, Array.from({ length: a.max + 1 }, (_, n) => h('button', { class: 'chip', onclick: () => end(n) }, phase((g.pos + n) % SPACES), `${n}, ${spaceName((g.pos + n) % SPACES)}`))))
   const time = () => panel('Set the clock to', end => h('div', { class: 'chips big' }, Array.from({ length: SPACES }, (_, p) => h('button', { class: 'chip', 'aria-label': `Space ${p}, ${spaceName(p)}`, onclick: () => end(p) }, phase(p)))))
-  const nameAsk = a => panel(`Name a card for Attack +${a.n}`, end => { const rows = h('div', { class: 'rows short' }), q = h('input', { type: 'search', placeholder: 'Card name', 'aria-label': 'Card name' }), draw = () => { const seen = new Set(), l = (q.value.trim() ? byName(cards, q.value) : [...g.p[1].pc, ...g.p[1].ab, g.p[1].bz].filter(Boolean).map(card)).filter(c => !seen.has(c.ja) && seen.add(c.ja)).slice(0, 25); rows.replaceChildren(...(l.length ? l.map(c => h('button', { class: 'pick-row', onclick: () => end(c.id) }, h('img', { src: thumb(c.id), alt: '' }), h('div', {}, h('b', {}, c.name)))) : [h('p', { class: 'quiet' }, 'Type a name to search.')])) }; q.oninput = draw; draw(); return [h('p', { class: 'quiet' }, '1 random card from ' + the + '\'s hand is revealed. The whole name has to match, with the song.'), q, rows] })
+  const nameAsk = a => panel(`Name a card for Attack +${a.n}`, end => { const rows = h('div', { class: 'rows short' }), q = h('input', { type: 'search', placeholder: 'Card name', 'aria-label': 'Card name' }), draw = () => { const seen = new Set(), l = (q.value.trim() ? nearNames(cards, q.value) : [...g.p[1].pc, ...g.p[1].ab, g.p[1].bz].filter(Boolean).map(card)).filter(c => !seen.has(c.ja) && seen.add(c.ja)).slice(0, 25); rows.replaceChildren(...(l.length ? l.map(c => h('button', { class: 'pick-row', onclick: () => end(c.id) }, h('img', { src: thumb(c.id), alt: '' }), h('div', {}, h('b', {}, c.name)))) : [h('p', { class: 'quiet' }, q.value.trim() ? 'No card name is close to that.' : 'Type a name to search.')])) }; q.oninput = draw; q.onkeydown = e => { if (e.key === 'Enter') q.blur() }; draw(); return [h('p', { class: 'quiet' }, `Type part of a name, spelling mistakes are fine, then tap the card you mean. Next you pick one of ${the}'s hidden cards to turn over. It has to be that name, including the song.`), q, rows] })
+  /** Choosing one of the other player's hidden cards. */
+  const blind = a => panel(`Turn over one of ${the}'s cards`, end => [h('p', { class: 'quiet' }, `You named ${byId[a.name]?.name || 'a card'}.`), h('div', { class: 'backs' }, Array.from({ length: a.n }, (_, k) => h('button', { 'aria-label': `Hidden card ${k + 1}`, onclick: () => end(k) }, h('i'))))])
   const keep = a => panel('Keep your Character?', end => [h('p', {}, `Moon reflected on the water lets you leave ${name(a.i)} out and keep the Character you have.`), h('div', { class: 'row end' }, button('Keep the old one', () => end(true)), button('Swap in the new one', () => end(false), 'main'))])
   const sort = a => panel('Put these back on top of their deck', end => { let got = []; const tiles = a.from.map(i => { const t = h('button', { class: 'pic', 'aria-label': name(i), onclick: () => { got = got.includes(i.u) ? got.filter(u => u !== i.u) : [...got, i.u]; draw() } }, h('img', { src: thumb(i.id), alt: '' }), h('span', { class: 'own' })); t.u = i.u; return t }), ok = h('button', { class: 'btn main', onclick: () => end(got) }, 'Done'), draw = () => { ok.disabled = got.length < a.from.length; tiles.forEach(t => { const k = got.indexOf(t.u); t.lastChild.textContent = k < 0 ? '' : k ? k + 1 : 'Top'; t.lastChild.hidden = k < 0 }) }; draw(); return [h('p', { class: 'quiet' }, 'Tap them in order. The first is what ' + the + ' draws next.'), h('div', { class: 'grid' }, tiles), h('div', { class: 'row end' }, ok)] })
   /** A Character is out and a new one was set: drag it to the middle to swap, or to the pile it belongs in. */
@@ -209,10 +253,10 @@ export function arena(match, done) {
       const b = el.getBoundingClientRect(); lifted.style.transform = `translate(${e.clientX - b.left - 42}px,${e.clientY - b.top - 74}px)`; const over = near(e); spots.forEach(([m]) => m.classList.toggle('on', m === over?.[0]))
     }
     n.onpointerup = n.onpointercancel = e => { if (!held) return; held = null; if (!lifted) return; const over = e.type === 'pointerup' && near(e); if (over) { buzz(16); sfx.flip(); return end(over[1]) } lifted.remove(); lifted = null; n.classList.remove('away'); spots.forEach(([m]) => m.classList.remove('on')) }
-    say.replaceChildren(h('p', { class: 'tip' }, `Drag ${c.name} to the middle to swap, or to your ${label[to]}. If you swap, ${old.name} goes to your ${label[pile_(old)]}.`))
+    say.replaceChildren(h('p', { class: 'tip' }, `${live ? `Swap ${c.name} in, or send it to your ${label[to]}?` : `Drag ${c.name} to the middle to swap, or to your ${label[to]}.`} If you swap, ${old.name} goes to your ${label[pile_(old)]}.`))
     acts.replaceChildren(button(to === 'pc' ? 'Send to Power' : 'Send to Abyss', () => end(false)), button('Swap', () => end(true), 'main'))
   })
-  const reply = a => ({ swap: swapAsk, set: setAsk, first: setAsk, mulligan, pick, order: orderAsk, number, time, name: nameAsk, keep, sort })[a.kind](a)
+  const reply = a => ({ swap: swapAsk, set: setAsk, first: setAsk, mulligan, pick, order: orderAsk, number, time, name: nameAsk, blind, keep, sort })[a.kind](a)
   /** The other phone's answer. While they think, say so. */
   const friend = async a => { if (!picking && !el.querySelector('.panel')) waiting(); const v = tidy(a.kind, await room.theirs(heard++), byId); say.querySelector('.waiting')?.remove(); return v }
   let heard = 0, early = null
@@ -229,14 +273,14 @@ export function arena(match, done) {
   function float(w, text, cls) { const f = h('div', { class: 'float ' + cls, style: `left:${CX}px;top:${w ? 150 : 272}px` }, text); mat.append(f); setTimeout(() => f.remove(), 1200) }
   const show = {
     async redraw(e) { line(`${who(e.w)} redrew ${e.n}`); place(); if (e.w) await say1(`${foe} redraws ${e.n}`, '', 700) },
-    async reveal(e) { for (const p of g.p) for (const k of ['bz', 'a', 'b']) if (p[k] && (e.first || k !== 'bz')) p[k].hiddenNow = true; place(); await wait(520); await say1('Yaa!', '', 380, 'shout'); for (const p of g.p) for (const k of ['bz', 'a', 'b']) if (p[k]) delete p[k].hiddenNow; sfx.flip(); buzz(14); place()
-      for (const w of [0, 1]) line(`${who(w)} set ${(e.first ? [g.p[w].bz] : [g.p[w].a, g.p[w].b]).filter(Boolean).map(name).join(' and ')}`); await wait(850) },
-    async clock(e) { const was = nightAt(e.from); for (const p of e.path) { clockAt(medal, p); sfx.tick(); await wait(e.path.length > 9 ? 55 : 95) } paint(); line(`Clock moves to ${spaceName(e.to)}`); if (was !== nightAt(e.to)) await say1(nightAt(e.to) ? 'Night falls' : 'Day breaks', '', 620, 'shout'); else await wait(150) },
+    async reveal(e) { for (const p of g.p) for (const k of ['bz', 'a', 'b']) if (p[k] && (e.first || k !== 'bz')) p[k].hiddenNow = true; place(); await wait(520); await say1('Yaa!', '', 380, 'shout'); for (const p of g.p) for (const k of ['bz', 'a', 'b']) if (p[k]) delete p[k].hiddenNow; sfx.flip(); buzz(14); place(); showLive('reveal')
+      for (const w of [0, 1]) line(`${who(w)} set ${(e.first ? [g.p[w].bz] : [g.p[w].a, g.p[w].b]).filter(Boolean).map(name).join(' and ')}`); await wait(850); await step(`You set ${(e.first ? [g.p[ME].bz] : [g.p[ME].a, g.p[ME].b]).filter(Boolean).map(name).join(' and ')}. ${foe} set ${(e.first ? [g.p[1].bz] : [g.p[1].a, g.p[1].b]).filter(Boolean).map(name).join(' and ')}.`, 'Next', readRow((e.first ? [g.p[1].bz] : [g.p[1].a, g.p[1].b]).filter(Boolean))) },
+    async clock(e) { const was = nightAt(e.from); await step(e.path.length > 1 || !e.back ? `The clock moves ${e.path.length === 1 && Math.abs(e.to - e.from) > 1 ? 'to ' + spaceName(e.to) : e.path.length + (e.path.length === 1 ? ' space' : ' spaces')}` : 'The clock goes back', 'Move the clock'); if (e.path.length) { let from = e.from; const ms = e.path.length > 11 ? 150 : e.path.length > 6 ? 205 : 270; for (const p of e.path) { await Promise.all([hop(from, p, ms), showLive('hour', from, p, (fast ? .55 : 1) * ms)]); from = p } } paint(); line(`Clock moves to ${spaceName(e.to)}`); if (was !== nightAt(e.to)) await say1(nightAt(e.to) ? 'Night falls' : 'Day breaks', '', 620, 'shout'); else await wait(150) },
     async enter(e) { place(); await wait(280) }, async area(e) { place(); await wait(280) }, async move(e) { place(); await wait(190) }, async gone(e) { place(); await wait(220) }, async return() { place(); await wait(300) },
     async draw(e) { place(); sfx.slide(); await wait(150) }, async sent(e) { line(`${who(e.w)} sent ${name(e.i)} away without swapping`); if (e.w) await say1(`${foe} keeps the old Character`, `${name(e.i)} goes to ${card(e.i).power ? 'Power' : 'the Abyss'}`, 900, 'them') }, async kept(e) { line(`${who(e.w)} kept the old Character`) },
     async ends(e) { pop(node(e.i), 'Ends', 'bad'); line(`${name(e.i)} ends`); await wait(420) },
     async weak(e) { pop(node(e.i), `Needs ✦${e.need}`, 'bad'); line(`${name(e.i)} has too little Power`); await wait(650) }, async negated(e) { pop(node(e.i), 'Negated', 'bad'); line(`${name(e.i)} is negated`); await wait(650) }, async negate(e) { await say1(`${e.w ? `${The}'s` : 'Your'} Enchants are negated`, '', 800) },
-    async fx(e) { const n = node(e.i, e.w); n.classList.add('glow'); line(`${who(e.w)}: ${name(e.i)}`); await say1(name(e.i), card(e.i).effect.split('\n')[0], 1250, e.w ? 'them' : 'me'); n.classList.remove('glow') },
+    async fx(e) { const n = node(e.i, e.w); n.classList.add('glow'); line(`${who(e.w)}: ${name(e.i)}`); showLive('effect', e.i.u); await say1(name(e.i), card(e.i).effect.split('\n')[0], state.pace === 'step' ? 700 : 1250, e.w ? 'them' : 'me'); await step(`${e.w ? `${foe}'s` : 'Your'} ${card(e.i).kind} takes effect.`, 'Next', readRow([e.i])); n.classList.remove('glow') },
     async after(e) { paint(); for (const w of [0, 1]) { const d = e.now[w] - e.before[w]; if (d && g.p[w].bz) { pop(node(g.p[w].bz), (d > 0 ? '+' : '') + d, d > 0 ? 'good' : 'bad'); if (d > 0) sfx.good(); await wait(420) } } },
     async copy(e) { await say1(`Copies ${name(e.x)}`, card(e.x).effect.split('\n')[0], 1100, e.w ? 'them' : 'me') }, async use(e) { place(); await say1(`Extra Enchant: ${name(e.i)}`, card(e.i).effect, 1100, e.w ? 'them' : 'me') },
     async force(e) { place(); await say1(`${who(e.w)} must fight with ${name(e.i)}`, '', 900) }, async attr(e) { await say1(`${e.w ? `${foe}'s` : 'Your'} Character is now ${e.a}`, '', 700) }, async cannot(e) { await say1(`${who(e.w)} can't pay`, '', 900) }, async late(e) { await say1(e.k === 'burst' ? 'Miserable liberation' : 'Location of the bomb', '', 700) },
@@ -244,9 +288,9 @@ export function arena(match, done) {
     async guess(e) { await say1(`${who(e.w)} named ${byId[e.name].name}`, `Revealed: ${name(e.i)}. ${e.hit ? 'A match!' : 'No match.'}`, 1500) },
     async hand(e) { if (e.w === ME) return e.by === ME ? say1('You reveal your cards', '', 600) : say1(`${The} sees your hand`, '', 800); await panel(`${The}'s cards`, end => [h('div', { class: 'grid' }, e.cards.map(i => h('button', { class: 'pic', 'aria-label': name(i), onclick: () => view(card(i)) }, h('img', { src: thumb(i.id), alt: '' })))), h('div', { class: 'row end' }, button('Continue', () => end(), 'main'))]) },
     async hp(e) { paint(); if (!e.n) return; float(e.w, (e.n > 0 ? '+' : '') + e.n, e.n > 0 ? 'good' : 'bad'); line(`${who(e.w)} ${e.n > 0 ? 'recover' : 'lose'}${e.w ? 's' : ''} ${Math.abs(e.n)} HP`); if (e.n < 0) { sfx.hit(-e.n); buzz(Math.min(120, 20 - e.n)); el.classList.remove('shake'); void el.offsetWidth; if (!still()) el.classList.add('shake') } await wait(700) },
-    async battle(e) { paint(); line(`Battle: you ${e.a[0]}, ${foe} ${e.a[1]}`); el.classList.add('clash'); await say1(`${e.a[0]} : ${e.a[1]}`, `You : ${foe}`, 850, 'score'); if (g.p.every(p => p.bz)) { clash = 1; place(); await wait(210); sfx.hit(30); clash = -.25; place(); await wait(130) } clash = 0; place(); el.classList.remove('clash') },
+    async battle(e) { paint(); line(`Battle: you ${e.a[0]}, ${foe} ${e.a[1]}`); await step(`Battle: you have ${e.a[0]} Attack, ${foe} has ${e.a[1]}.`, 'Fight'); el.classList.add('clash'); await say1(`${e.a[0]} : ${e.a[1]}`, `You : ${foe}`, 850, 'score'); if (live) { const d = e.a[0] - e.a[1], w = d > 0 ? 0 : 1; sfx.hit(30); buzz(30); await showLive(...(d ? ['strike', w, Math.max(0, Math.abs(d) - (g.p[w].t.unreducible ? 0 : g.p[1 - w].t.reduce))] : ['clash'])) } else if (g.p.every(p => p.bz)) { clash = 1; place(); await wait(210); sfx.hit(30); clash = -.25; place(); await wait(130) } clash = 0; place(); el.classList.remove('clash') },
     async tie() { await say1('A draw', 'Both sides may set 1 card next turn.', 900) }, async lost(e) { await say1(e.w ? 'You win this battle' : `${foe} wins this battle`, e.cut ? `Damage ${e.raw}, reduced by ${e.cut}` : `Damage ${e.raw}`, 750, e.w ? 'me' : 'them') },
-    async over() { place() }, async turn() { place() },
+    async over() { place() }, async turn() { place(); await step('The turn is over.', 'Next turn') },
   }
   async function play() {
     if (!room) { match.g = g; state.match = match; save() } globalThis.Native?.awake?.(true); place(); await wait(200)
@@ -290,11 +334,11 @@ export function arena(match, done) {
   const theirDeck = () => sheet(room ? `${foe}'s deck` : `CPU deck: ${match.cpu.theme}`, shut => [h('div', { class: 'grid scroll' }, (room ? room.foeIds : match.cpu.ids).map(id => byId[id]).sort((a, b) => a.cost - b.cost).map((c, _, l) => h('button', { class: 'pic', 'aria-label': c.name, onclick: () => view(c, l) }, h('img', { src: thumb(c.id), alt: '' })))), h('div', { class: 'row end' }, button('Save it to my decks', () => { const d = newDeck(room ? `${foe}'s deck` : `CPU ${match.cpu.theme}`, 'all'); for (const id of room ? room.foeIds : match.cpu.ids) d.cards[id] = (d.cards[id] || 0) + 1; save(); shut(); toast('Saved to your decks') }, 'main'))])
   const menu = () => sheet('Match', shut => h('div', { class: 'menu' }, [
     ...(room ? [] : [['Restart this match', () => fresh(false)], ['Play a new CPU deck', () => fresh(true)]]),
-    ['What happened so far', () => sheet('What happened', () => h('div', { class: 'scroll log' }, log.length ? [...log].reverse().map(t => h('p', {}, t)) : h('p', { class: 'quiet' }, 'Nothing yet.')))], ['How a turn works', help], ['Rulebook', () => rulebook()], [state.view === '3d' ? 'Flat view' : '3D view', () => flat.onclick()],
+    ['What happened so far', () => sheet('What happened', () => h('div', { class: 'scroll log' }, log.length ? [...log].reverse().map(t => h('p', {}, t)) : h('p', { class: 'quiet' }, 'Nothing yet.')))], ['How a turn works', help], ['Rulebook', () => rulebook()], ...Object.entries({ '2d': 'Flat view', '3d': '3D view', live: 'Immersive view' }).filter(([k]) => k !== state.view).map(([k, t]) => [t, () => look(k)]),
     room ? ['Leave', () => ask('Leave this match?', `${foe} wins if you leave now.`, 'Leave', () => close())] : ['Leave, and continue later', () => close()], ['Give up', () => ask('Give up?', 'The match ends here.', 'Give up', () => { if (g.over !== null) return; room?.quit(); g = { ...g, over: 1, why: 'quit' }; clear(); place(); result() })],
   ].map(([t, f]) => h('button', { onclick: () => { shut(); f() } }, t))))
   if (room) g = dealt(); else if (!g) { g = newMatch([match.mine.ids, match.cpu.ids], (Math.random() * 2 ** 31) | 0) }
-  requestAnimationFrame(play)
+  enterLive(); requestAnimationFrame(play)
 }
 const help = () => sheet('How a turn works', () => h('ol', { class: 'scroll steps' }, [
   'Both players set cards face down: 1 if you won the last battle or drew, 1 or 2 if you lost.', 'Cards turn over, and the clock moves by all their clock numbers added up.', 'A new Character replaces the one in your Battle Zone. A new Area Enchant replaces the old one. If you set two, slot A is the one used.',

@@ -9,14 +9,17 @@ const known = { ...byId, ...Object.fromEntries(extra.map(c => [c.id, c])) }
 
 /** The colours of the logo and of the five sets' boxes. */
 export const COLOURS = [['purple', 'Logo purple', '#6a45c4'], ['magenta', 'Watchtower pink', '#d8307f'], ['cyan', 'Off Minor blue', '#2f93a8'], ['navy', 'Fantasy navy', '#3d4bb8'], ['lime', 'Duet lime', '#a5c52c']]
-const fresh = () => ({ v: 3, owned: { ...mine }, decks: [], packs: { opened: {}, pulls: {} }, theme: 'dark', colour: 'purple', tilt: true, free: true, name: '', rival: 'cpu', view: '2d', sound: true, level: 1, match: null })
+const fresh = () => ({ v: 4, owned: { ...mine }, decks: [], packs: { opened: {}, pulls: {} }, theme: 'dark', colour: 'purple', tilt: true, free: false, name: '', rival: 'cpu', view: '2d', pace: 'auto', sound: true, level: 1, match: null })
 /** Accepts any saved text, keeps what makes sense and drops cards that do not exist. */
 export function clean(raw) {
   const s = { ...fresh(), ...(raw && typeof raw === 'object' ? raw : {}) }
   const counts = (o, in_ = byId) => Object.fromEntries(Object.entries(o || {}).filter(([id, n]) => in_[id] && Number.isInteger(n) && n > 0))
   // Version 1 followed the time of day unless told otherwise. Dark is the default now.
   if (raw && (raw.v || 1) < 2) { s.theme = raw.theme === 'day' ? 'light' : 'dark'; }
-  s.v = 3; delete s.record // Wins and losses are not kept.
+  if (raw && (raw.v || 1) < 4) s.free = false // The official rule became the default.
+  if (!['2d', '3d', 'live'].includes(s.view)) s.view = '2d'
+  if (!['auto', 'fast', 'step'].includes(s.pace)) s.pace = 'auto'
+  s.v = 4; delete s.record // Wins and losses are not kept.
   s.name = String(s.name || '').slice(0, 16)
   if (!COLOURS.some(c => c[0] === s.colour)) s.colour = 'purple'
   s.owned = counts(s.owned, known)

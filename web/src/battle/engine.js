@@ -145,7 +145,7 @@ function* pay(g, w, n, orMore) {
 }
 function* guess(g, w, n) {
   const hand = g.p[1 - w].hand; if (!hand.length) return
-  const name = yield { t: 'ask', kind: 'name', who: w, n }; const i = hand[Math.floor(rand(g) * hand.length)]; const hit = card(i).ja === D[name]?.ja
+  const name = yield { t: 'ask', kind: 'name', who: w, n }; const k = yield { t: 'ask', kind: 'blind', who: w, n: hand.length, name }, i = hand[Number.isInteger(k) && hand[k] ? k : 0]; const hit = card(i).ja === D[name]?.ja
   yield ev('guess', { w, i, name, hit }); if (hit) add(g, w, n)
 }
 function* handToAbyss(g, w, test, min, max, thenDraw = true) {

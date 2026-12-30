@@ -51,6 +51,11 @@ test('a wrong code meets nobody, a third phone is turned away, and leaving is no
   b.end(); await nap(500); assert.ok(log[0].includes('gone')); for (const r of [a, c, far]) r.end(); await nap(500); hub.close()
 })
 test('an illegal deck is refused', { timeout: 20000 }, async () => {
-  const hub = await broker(); globalThis.ZTMY_RELAYS = [hub.url]; const { a, b, log } = pair(makeCode(), { join: { ids: Array(20).fill('1st_1') } }); await nap(1800)
-  assert.ok(log[1].includes('refused')); assert.ok(!log[0].includes('ready')); a.end(); b.end(); await nap(500); hub.close()
+  const hub = await broker(); globalThis.ZTMY_RELAYS = [hub.url]; const { a, b, log } = pair(makeCode(), { join: { ids: Array(20).fill('1st_1') } }); for (let i = 0; i < 60 && !log[1].includes('refused'); i++) await nap(100)
+  a.end(); b.end(); await nap(500); hub.close(); assert.ok(log[1].includes('refused')); assert.ok(!log[0].includes('ready'))
+})
+test('a friend who connects before the host is found as soon as the host arrives', { timeout: 20000 }, async () => {
+  const hub = await broker(); globalThis.ZTMY_RELAYS = [hub.url]; const code = makeCode(), said = [], ids = buildDeck(cards, THEMES[0]), on = w => said.push(w)
+  const b = new Room('join', code, { name: 'B', ids, free: false }, byId, on); await nap(700); const from = Date.now(), a = new Room('host', code, { name: 'A', ids, free: false }, byId, on)
+  while (said.filter(s => s === 'ready').length < 2 && Date.now() - from < 6000) await nap(20); const took = Date.now() - from; a.end(); b.end(); await nap(500); hub.close(); assert.ok(took < 2000, `took ${took} ms`)
 })
