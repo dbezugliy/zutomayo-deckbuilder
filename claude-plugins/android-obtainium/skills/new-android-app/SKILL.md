@@ -68,7 +68,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-If this session may not push tags, say so and offer the release another way (a `workflow_dispatch` run, or the user pushing the tag). Watch the run to the end and confirm that the release holds an `.apk` before saying that it is out.
+Cloud sessions are usually refused when they push a tag (HTTP 403), although branch pushes work. Then say so and leave the release to the user: they can push the tag from a local session on their PC, where you can run it for them. Watch the run to the end and confirm that the release holds an `.apk` before saying that it is out.
 
 ## 5. Phone, once per app
 
