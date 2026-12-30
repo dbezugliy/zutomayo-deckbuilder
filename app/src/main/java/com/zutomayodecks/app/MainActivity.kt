@@ -10,6 +10,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.util.AtomicFile
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
@@ -28,7 +29,7 @@ import kotlin.math.roundToInt
 
 private const val HOST = "appassets.androidplatform.net"
 
-/** Shows the bundled screens from assets/web. The app has no internet permission: every card is inside it. */
+/** Shows the bundled screens from assets/web. Every card is inside the app; only a match against a friend goes online. */
 class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
     @Volatile private var top = 0
@@ -107,6 +108,9 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun day(on: Boolean) = runOnUiThread {
             WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = on; isAppearanceLightNavigationBars = on }
         }
+
+        /** Keeps the screen on during a match. */
+        @JavascriptInterface fun awake(on: Boolean) = runOnUiThread { window.run { if (on) addFlags(FLAG_KEEP_SCREEN_ON) else clearFlags(FLAG_KEEP_SCREEN_ON) } }
 
         @JavascriptInterface fun top() = top
         @JavascriptInterface fun bottom() = bottom

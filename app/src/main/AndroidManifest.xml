@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Only for playing a friend: encrypted moves go through public message relays. Nothing else uses it. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="${label}"
         android:icon="@mipmap/ic_launcher"

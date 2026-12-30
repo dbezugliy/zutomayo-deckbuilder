@@ -3,7 +3,7 @@ name: Online check
 on:
   workflow_dispatch:
   push:
-    paths: [web/src/battle/relay.js, web/test/live.mjs, .github/workflows/online-check.yml]
+    paths: [web/src/battle/relay.js, web/tools/live.mjs, .github/workflows/online-check.yml]
 permissions:
   contents: read
 jobs:
@@ -15,4 +15,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node web/test/live.mjs
+      - run: node web/tools/live.mjs
