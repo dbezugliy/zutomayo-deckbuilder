@@ -1,0 +1,6 @@
+# Signing material must never be committed (this repo is public)
+*.p12
+*.jks
+*.keystore
+*.pem
+github-secrets.txt
