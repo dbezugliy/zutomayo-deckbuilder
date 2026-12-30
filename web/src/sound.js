@@ -10,7 +10,7 @@ function noise(len, from, to, gain, at = 0) {
 function tone(hz, len, gain, at = 0, type = 'sine') { const a = ctx(), t = a.currentTime + at, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = hz; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .012); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(a.destination); o.start(t); o.stop(t + len) }
 const play = f => (...x) => { if (state.sound) try { f(...x) } catch {} }
 export const sfx = {
-  crackle: play(() => noise(.05, 5200, 2600, .16)), rip: play(() => { noise(.34, 6500, 900, .5); noise(.18, 2400, 500, .3, .05) }), slide: play(() => noise(.14, 1800, 4200, .09)), flip: play(() => noise(.09, 900, 2600, .16)),
+  press: play(() => noise(.06, 1500, 3200, .07)), crackle: play(() => noise(.05, 5200, 2600, .16)), rip: play(() => { noise(.34, 6500, 900, .5); noise(.18, 2400, 500, .3, .05) }), slide: play(() => noise(.14, 1800, 4200, .09)), flip: play(() => noise(.09, 900, 2600, .16)),
   rare: play(r => { const n = r === 'SE' ? [523, 659, 784, 1047, 1319, 1568, 2093] : r === 'UR' ? [523, 659, 784, 1047, 1319] : [659, 880, 1109]; n.forEach((h, i) => { tone(h, 1.1, .1, i * .075); tone(h * 2.003, .8, .03, i * .075) }) }),
   ping: play(() => { noise(.05, 3200, 1500, .3); tone(1240, .09, .08); noise(.5, 700, 1500, .05, .05) }),
   coin: play(() => { [0, .15, .27, .36, .43, .48, .52].forEach((at, i) => { noise(.03, 3000, 1300, .42 / (i + 1), at); tone(980 + i * 45, .07, .16 / (i + 1), at, 'triangle') }) }),

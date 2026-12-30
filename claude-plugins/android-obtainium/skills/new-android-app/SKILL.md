@@ -68,7 +68,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-Cloud sessions are usually refused when they push a tag (HTTP 403), although branch pushes work. Then say so and leave the release to the user: they can push the tag from a local session on their PC, where you can run it for them. Watch the run to the end and confirm that the release holds an `.apk` before saying that it is out.
+Cloud sessions are usually refused when they push a tag (HTTP 403), although branch pushes work. The workflow can also be started by hand with a version number, so start it that way instead: `gh api -X POST repos/<owner>/<repo>/actions/workflows/android-release.yml/dispatches -f ref=<branch> -f 'inputs[version]=1.0.0'`. If the user has not approved it, ask; they can also press Run workflow on the Actions page. Watch the run to the end and confirm that the release holds an `.apk` before saying that it is out.
 
 ## 5. Phone, once per app
 

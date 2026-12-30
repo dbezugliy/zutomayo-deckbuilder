@@ -83,26 +83,35 @@ export function think(g, w, max, level, decks, seed = Date.now()) {
   return options[options[k].v < -500 ? 0 : k].l.map(i => i.u)
 }
 
-const SONGS = ['STUDY ME', 'Neko Reset', 'SHADE', 'TAIDADA'], ATTRS = ['Darkness', 'Flame', 'Electric', 'Wind']
+export const SONGS = ['STUDY ME', 'Neko Reset', 'SHADE', 'TAIDADA'], ATTRS = ['Darkness', 'Flame', 'Electric', 'Wind']
 export const THEMES = [...SONGS, ...ATTRS, 'Night', 'Day', 'Mix']
-/** A playable 20-card deck around a theme. have(id) says how many copies may be used. */
-export function buildDeck(cards, theme, rnd = Math.random, have = () => 2) {
-  const song = SONGS.includes(theme) ? theme : null
-  const home = ATTRS.includes(theme) ? theme : song === 'TAIDADA' ? 'Darkness' : song === 'SHADE' ? 'Flame' : song === 'Neko Reset' ? 'Electric' : song === 'STUDY ME' ? 'Wind' : null
+/** Ways to play, for building a deck automatically. The numbers are how many of each part it aims for:
+ *  free Characters, cheap ones, big ones, cheap Enchants, dearer Enchants, Area Enchants. */
+export const STYLES = {
+  '': ['Balanced', 'A bit of everything', [6, 4, 3, 4, 2, 1]], fast: ['Fast', 'Cheap cards that work from turn 1', [8, 6, 0, 5, 0, 1]], heavy: ['Heavy hitters', 'Charge Power, then hit hard', [6, 2, 6, 4, 1, 1]],
+  Night: ['Night', 'Strong at night', [6, 4, 3, 4, 2, 1]], Day: ['Day', 'Strong in the day', [6, 4, 3, 4, 2, 1]], tricks: ['Tricks', 'Lots of Enchants', [5, 3, 2, 5, 3, 2]], guard: ['Survivor', 'Recovers HP and cuts damage', [6, 4, 2, 4, 3, 1]],
+}
+const HOME = { TAIDADA: 'Darkness', SHADE: 'Flame', 'Neko Reset': 'Electric', 'STUDY ME': 'Wind' }
+/** A playable 20-card deck. want is a theme name, or { attrs, style, song }. have(id) says how many copies may be used. */
+export function buildDeck(cards, want, rnd = Math.random, have = () => 2) {
+  const o = typeof want === 'string' ? { song: SONGS.includes(want) ? want : '', attrs: ATTRS.includes(want) ? [want] : [], style: want === 'Night' || want === 'Day' ? want : '' } : { attrs: [], style: '', song: '', ...want }
+  const { song, style } = o, asked = typeof want !== 'string', homes = o.attrs.length ? o.attrs : HOME[song] ? [HOME[song]] : [], home = homes.length > 0, isHome = a => homes.includes(a)
+  const nw = style === 'Night' ? .8 : style === 'Day' ? .3 : .55, dw = style === 'Day' ? .8 : style === 'Night' ? .3 : .55
   const score = c => {
-    let v = (c.kind === 'Character' ? c.night * (theme === 'Night' ? .8 : theme === 'Day' ? .3 : .55) + c.day * (theme === 'Day' ? .8 : theme === 'Night' ? .3 : .55) + (c.effect ? 12 : 0) : plus(c) * 1.1) - c.cost * 9 + c.power * 16 + rnd() * 32
-    if (home) v += c.attr === home ? 34 : -6
+    let v = (c.kind === 'Character' ? c.night * nw + c.day * dw + (c.effect ? 12 : 0) : plus(c) * 1.1) - c.cost * (style === 'fast' ? 15 : style === 'heavy' ? 5 : 9) + c.power * (style === 'heavy' ? 24 : 16) + rnd() * 32
+    if (home) v += isHome(c.attr) ? asked ? 70 : 34 : -6
     const named = [...c.effect.matchAll(/\((STUDY ME|Neko Reset|SHADE|TAIDADA)\)/g)].map(m => m[1])
-    if (named.length) v += named.includes(song) ? 45 : -200; if (song && c.name.endsWith(`(${song})`)) v += 40
-    const mine = c.effect.match(/(?:your Character is|last turn was|has only|or more|each|a|an) (Darkness|Flame|Electric|Wind)/); if (mine && !/opponent's (Character is|Power Charger)/.test(c.effect)) v += mine[1] === home ? 14 : -60
+    if (named.length) v += named.includes(song) ? 45 : -200; if (song && c.name.endsWith(`(${song})`)) v += asked ? 75 : 40
+    const mine = c.effect.match(/(?:your Character is|last turn was|has only|or more|each|a|an) (Darkness|Flame|Electric|Wind)/); if (mine && !/opponent's (Character is|Power Charger)/.test(c.effect)) v += isHome(mine[1]) ? 14 : -60
     if (/opponent's Character is/.test(c.effect)) v -= 14; if (PAY.has(c.id)) v -= 150
-    if (theme === 'Night' && /at night|midnight/.test(c.effect)) v += 25; if (theme === 'Day' && /in the day|noon/.test(c.effect)) v += 25; if ((theme === 'Night' && /in the day/.test(c.effect)) || (theme === 'Day' && /at night/.test(c.effect))) v -= 60
+    if (style === 'Night' && /at night|midnight/.test(c.effect)) v += 25; if (style === 'Day' && /in the day|noon/.test(c.effect)) v += 25; if ((style === 'Night' && /in the day/.test(c.effect)) || (style === 'Day' && /at night/.test(c.effect))) v -= 60
+    if (style === 'guard' && /Recover [0-9]|you take damage, reduce/.test(c.effect)) v += 60; if (style === 'tricks' && c.effect) v += 14
     return v
   }
   const ranked = cards.map(c => [score(c), c]).sort((a, b) => b[0] - a[0]).map(x => x[1]), deck = [], n = {}
-  const fill = (k, test) => { for (const c of ranked) { while (k > 0 && (n[c.id] || 0) < Math.min(2, have(c.id)) && test(c)) { deck.push(c.id); n[c.id] = (n[c.id] || 0) + 1; k--; if (rnd() < .4) break } if (!k) return } }
-  const ch = c => c.kind === 'Character'
-  fill(6, c => ch(c) && !c.cost && c.power); fill(4, c => ch(c) && c.cost >= 1 && c.cost <= 3); fill(3, c => ch(c) && c.cost >= 4 && c.cost <= 6)
-  fill(4, c => c.kind === 'Enchant' && c.cost <= 2 && c.power); fill(2, c => c.kind === 'Enchant' && c.cost <= 4); fill(1, c => c.kind === 'Area Enchant'); fill(20 - deck.length, ch); fill(20 - deck.length, c => !PAY.has(c.id))
-  return deck
+  const fill = (k, test) => { for (const c of ranked) { while (k > 0 && (n[c.id] || 0) < Math.min(2, have(c.id)) && test(c)) { deck.push(c.id); n[c.id] = (n[c.id] || 0) + 1; k--; if (rnd() < .4) break } if (k <= 0) return } }
+  const ch = c => c.kind === 'Character', [free, low, big, e1, e2, area] = STYLES[style][2]
+  fill(free, c => ch(c) && !c.cost && c.power); fill(low, c => ch(c) && c.cost >= 1 && c.cost <= 3); fill(big, c => ch(c) && c.cost >= 4 && c.cost <= 6)
+  fill(e1, c => c.kind === 'Enchant' && c.cost <= 2 && c.power); fill(e2, c => c.kind === 'Enchant' && c.cost <= 4); fill(area, c => c.kind === 'Area Enchant')
+  fill(20 - deck.length, ch); fill(20 - deck.length, c => !PAY.has(c.id)); return deck
 }

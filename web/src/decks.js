@@ -1,8 +1,10 @@
-import { cards, byId, state, save, newDeck, copy } from './store.js'
+import { cards, byId, state, save, newDeck, copy, buzz } from './store.js'
 import { h, icon, iconButton, button, sheet, ask, askText, layer, seg, toast, stepper, attr, attrColor, stars } from './ui.js'
 import { browser, tile } from './browse.js'
 import { DECK_SIZE, ATTRS, KINDS, addCard, check, limit, total, toText, fromText } from './rules.js'
 import { thumb } from './foil.js'
+import { view } from './viewer.js'
+import { buildDeck, STYLES, SONGS } from './battle/ai.js'
 
 const coverOf = d => byId[d.cover] && d.cards[d.cover] ? d.cover : Object.keys(d.cards).sort((a, b) => ['N', 'R', 'SR', 'UR', 'SE'].indexOf(byId[b].rarity) - ['N', 'R', 'SR', 'UR', 'SE'].indexOf(byId[a].rarity))[0]
 /** Twenty marks around a dial, one for each card in the deck. */
@@ -18,14 +20,39 @@ export function decks(settings) {
       return h('button', { class: 'deck', onclick: () => edit(d, draw) }, h('span', { class: 'cover', style: cover ? `background-image:url(${thumb(cover)})` : '' }),
         h('span', { class: 'words' }, h('b', {}, d.name), h('span', {}, d.pool === 'mine' ? 'From my cards' : 'From all cards'), h('span', { class: c.legal ? 'ok' : 'todo' }, c.legal ? 'Ready to play' : c.errors[0])), dial(c.n, 56))
     })
-    el.replaceChildren(h('header', { class: 'bar' }, h('h1', {}, 'Decks'), iconButton('gear', 'Settings', settings)),
+    el.replaceChildren(h('div', { class: 'logo', role: 'img', 'aria-label': 'ZUTOMAYO CARD' }), h('header', { class: 'bar' }, h('h1', {}, 'Decks'), iconButton('gear', 'Settings', settings)),
       list.length ? h('div', { class: 'deck-list' }, list) : h('div', { class: 'empty first' }, h('h2', {}, 'Build your first deck'), h('p', {}, '20 cards, with at most 2 of the same card.')),
-      h('div', { class: 'row pad' }, button([icon('plus', 20), 'New deck'], () => create(draw), 'main'), button('Paste a deck', () => askText('Paste a deck', '', 'Make this deck', text => {
+      h('div', { class: 'row pad' }, button([icon('plus', 20), 'New deck'], () => create(draw), 'main'), button('Auto-build', () => autoBuild(d => { draw(); edit(d, draw) })), button('Paste a deck', () => askText('Paste a deck', '', 'Make this deck', text => {
         const got = fromText(text, byId); if (!Object.keys(got).length) { toast('No card numbers found'); return false }
         const d = newDeck('Pasted deck', 'all'); d.cards = Object.fromEntries(Object.entries(got).map(([id, n]) => [id, Math.min(2, n)])); save(); draw(); edit(d, draw)
       }, { many: true, hint: '4-061 x2\n1-001 x2' }))))
   }
   draw(); el.draw = draw; return el
+}
+/** Choose what kind of deck, look at what comes out, keep it or try again. done(deck) runs when it is saved. */
+export function autoBuild(done) {
+  const have = id => state.owned[id] || 0, mineCount = cards.reduce((a, c) => a + Math.min(2, have(c.id)), 0)
+  const want = { pool: mineCount >= DECK_SIZE ? 'mine' : 'all', attrs: [], style: '', song: '' }; let ids = []
+  sheet('Auto-build a deck', close => {
+    const out = h('div', { class: 'auto-out' }), tip = h('p', { class: 'quiet small' }), about = h('p', { class: 'quiet small' })
+    const make = () => {
+      const mine = want.pool === 'mine', pool = mine ? cards.filter(c => have(c.id)) : cards; ids = buildDeck(pool, { attrs: want.attrs, style: want.style, song: want.song }, Math.random, mine ? have : undefined)
+      const list = ids.map(id => byId[id]).sort((a, b) => a.cost - b.cost || a.set - b.set || a.no - b.no), home = want.attrs.length ? list.filter(c => want.attrs.includes(c.attr)).length : 0, songs = want.song ? list.filter(c => c.song === want.song).length : 0
+      tip.textContent = mine ? `Uses only the ${mineCount} playable cards you own.` : `Uses all ${cards.length} cards.`; about.textContent = STYLES[want.style][1] + '.'
+      const facts = [`${list.filter(c => c.kind === 'Character').length} Characters`, home && `${home} ${want.attrs.join(' and ')}`, songs && `${songs} (${want.song})`, `${list.filter(c => !c.cost).length} with cost 0`].filter(Boolean).join(', ')
+      out.replaceChildren(h('p', {}, ids.length < DECK_SIZE ? `Only ${ids.length} cards fit. Add more cards to My cards, or use all cards.` : facts), h('div', { class: 'auto-grid' }, list.map(c => h('button', { class: 'pic', 'aria-label': c.name, onclick: () => view(c, list) }, h('img', { src: thumb(c.id), alt: '' })))))
+      keep.disabled = ids.length < DECK_SIZE
+    }
+    const chips = (title, options, on, act) => { const box = h('div', { class: 'chips' }), draw = () => box.replaceChildren(...options.map(([v, l]) => h('button', { class: 'chip', 'aria-pressed': String(on(v)), onclick: () => { act(v); draw(); make() } }, l))); draw(); return h('fieldset', {}, h('legend', {}, title), box) }
+    const keep = button('Save deck', () => {
+      const label = [want.song || want.attrs.join(' + '), STYLES[want.style][0]].filter((x, i) => x && (i === 0 || want.style || !(want.song || want.attrs.length))).join(' '), d = newDeck(`${label} deck`, want.pool); for (const id of ids) d.cards[id] = (d.cards[id] || 0) + 1; save(); close(); done(d)
+    }, 'main')
+    make()
+    return [h('div', { class: 'scroll' }, h('fieldset', {}, h('legend', {}, 'Cards to use'), seg([['mine', 'Only my cards'], ['all', 'All cards']], want.pool, v => { want.pool = v; make() }, 'Cards to use'), tip),
+      chips('Element', [['', 'Any'], ...ATTRS.map(a => [a, [attr(a, 18), a]])], v => v ? want.attrs.includes(v) : !want.attrs.length, v => { want.attrs = !v ? [] : want.attrs.includes(v) ? want.attrs.filter(x => x !== v) : [...want.attrs, v].slice(-2) }),
+      chips('Style', Object.entries(STYLES).map(([k, [l]]) => [k, l]), v => want.style === v, v => { want.style = v }), about,
+      chips('Song', [['', 'Any'], ...SONGS.map(x => [x, x])], v => want.song === v, v => { want.song = v }), out), h('div', { class: 'row end' }, button('Shuffle again', () => { buzz(8); make() }), keep)]
+  })
 }
 function create(done) {
   sheet('New deck', close => {

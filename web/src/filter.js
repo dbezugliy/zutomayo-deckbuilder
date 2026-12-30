@@ -5,19 +5,20 @@ export const plain = s => s.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g
 
 const texts = new Map()
 const textOf = c => {
-  if (!texts.has(c.id)) texts.set(c.id, plain([c.name, c.ja, c.effect, c.effectJa, c.song, c.songJa, c.artist, code(c), c.kind, c.attr, c.rarity].join(' ')) + ' ' + plain(c.ja).replace(/ /g, ''))
+  if (!texts.has(c.id)) texts.set(c.id, plain([c.name, c.ja, c.effect, c.effectJa, c.song, c.songJa, c.artist, c.series || '', c.place || '', code(c), c.kind, c.attr, c.rarity].join(' ')) + ' ' + plain(c.ja).replace(/ /g, ''))
   return texts.get(c.id)
 }
 export const none = () => ({ q: '', set: [], rarity: [], attr: [], kind: [], cost: [], clock: [], power: [], song: '', fx: '', updated: false, sort: 'number', desc: false })
 export const active = f => ['set', 'rarity', 'attr', 'kind', 'cost', 'clock', 'power'].reduce((a, k) => a + f[k].length, 0) + !!f.song + !!f.fx + !!f.updated
 
 export const SORTS = {
-  number: ['Set and number', c => c.set * 1000 + c.no], name: ['Name', c => c.name.toLowerCase()], rarity: ['Rarity', c => RARITIES.indexOf(c.rarity)],
+  number: ['Set and number', c => c.set * 1000 + c.no], name: ['Name', c => c.name.toLowerCase()], rarity: ['Rarity', c => RARITIES.indexOf(c.rarity.replace('+', ''))],
   cost: ['Power Cost', c => c.cost], clock: ['Clock', c => c.clock], night: ['Night Attack', c => c.night], day: ['Day Attack', c => c.day], attr: ['Attribute', c => ATTRS.indexOf(c.attr)],
 }
 export function find(cards, f) {
   const words = plain(f.q).split(' ').filter(Boolean)
-  const has = k => c => !f[k].length || f[k].includes(c[k])
+  // Limited cards are marked R+, SR+ and so on; they are found with their plain rarity.
+  const has = k => c => !f[k].length || f[k].includes(k === 'rarity' ? c.rarity.replace('+', '') : c[k])
   const out = cards.filter(c => ['set', 'rarity', 'attr', 'kind', 'cost', 'clock', 'power'].every(k => has(k)(c)) &&
     (!f.song || c.song === f.song) && (!f.fx || (f.fx === 'yes') === !!c.effect) && (!f.updated || c.errata || c.note) && words.every(w => textOf(c).includes(w)))
   const key = SORTS[f.sort][1], dir = f.desc ? -1 : 1

@@ -6,11 +6,13 @@ export const SETS = [
   { n: 3, name: 'Off Minor', year: 2024 },
   { n: 4, name: 'Fantasy Is Reality', year: 2026 },
 ]
+/** Announced, not out yet: only its pack can be shown. */
+export const NEXT = { n: 5, name: 'Duet Suite', when: '15 January 2027' }
 export const RARITIES = ['N', 'R', 'SR', 'UR', 'SE']
 export const ATTRS = ['Darkness', 'Flame', 'Electric', 'Wind', 'Chaos']
 export const KINDS = ['Character', 'Enchant', 'Area Enchant']
 
-export const code = c => `${c.set}-${String(c.no).padStart(3, '0')}`
+export const code = c => c.promo ? c.number : `${c.set}-${String(c.no).padStart(3, '0')}`
 export const total = cards => Object.values(cards).reduce((a, n) => a + n, 0)
 
 /** How many copies of a card this deck may hold. */
@@ -39,7 +41,7 @@ export function check(deck, byId, owned) {
 }
 
 /** "4-061 x2" lists, for sharing decks and collections as plain text. */
-export const toText = (cards, byId) => Object.entries(cards).map(([id, n]) => [byId[id], n])
+export const toText = (cards, byId) => Object.entries(cards).filter(([id]) => byId[id]).map(([id, n]) => [byId[id], n])
   .sort((a, b) => a[0].set - b[0].set || a[0].no - b[0].no).map(([c, n]) => `${code(c)} x${n} ${c.name}`).join('\n')
 export function fromText(text, byId) {
   const cards = {}
@@ -55,13 +57,21 @@ export function fromText(text, byId) {
  * One pack: 5 cards, at least 2 foil (R or better) and one of them SR or better, as printed on the product.
  * The exact odds are not published. These follow reported box openings: N N R R SR, or N N N R UR.
  */
-export function openPack(set, cards, rnd = Math.random) {
+export function openPack(set, cards, rnd = Math.random, best) {
   const used = new Set()
   const pick = r => {
     const pool = cards.filter(c => c.set === set && c.rarity === r && !used.has(c.id))
     const c = pool[Math.floor(rnd() * pool.length)]; used.add(c.id); return c
   }
   const roll = rnd()
-  const top = roll < .01 ? 'SE' : roll < .23 ? 'UR' : 'SR'
+  const top = best || (roll < .01 ? 'SE' : roll < .23 ? 'UR' : 'SR')
   return (top === 'SR' ? ['N', 'N', 'R', 'R', 'SR'] : ['N', 'N', 'N', 'R', top]).map(pick)
+}
+
+/** A booster box: 10 packs. Reported boxes hold about 2 URs and 8 SRs, and roughly 1 box in 10 has a secret card. */
+export const BOX = 10
+export function openBox(set, cards, rnd = Math.random) {
+  const tops = [...Array(8).fill('SR'), 'UR', 'UR']; if (rnd() < .1) tops[0] = 'SE'
+  for (let i = tops.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [tops[i], tops[j]] = [tops[j], tops[i]] }
+  return tops.map(t => openPack(set, cards, rnd, t))
 }

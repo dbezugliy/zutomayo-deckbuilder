@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
 
         val assets = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
         web = WebView(this).apply {
-            setBackgroundColor(Color.rgb(0x0B, 0x0E, 0x1C))
+            setBackgroundColor(Color.rgb(0x17, 0x14, 0x1F))
             overScrollMode = WebView.OVER_SCROLL_NEVER
             isVerticalScrollBarEnabled = false
             settings.javaScriptEnabled = true
@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
             addJavascriptInterface(Bridge(), "Native")
         }
         WebView.setWebContentsDebuggingEnabled(applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
-        val root = FrameLayout(this).apply { setBackgroundColor(Color.rgb(0x0B, 0x0E, 0x1C)); addView(web, MATCH_PARENT, MATCH_PARENT) }
+        val root = FrameLayout(this).apply { setBackgroundColor(Color.rgb(0x17, 0x14, 0x1F)); addView(web, MATCH_PARENT, MATCH_PARENT) }
         setContentView(root)
 
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->

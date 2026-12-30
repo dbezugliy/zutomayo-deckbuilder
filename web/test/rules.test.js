@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { addCard, check, fromText, toText, openPack, total, RARITIES } from '../src/rules.js'
+import { addCard, check, fromText, toText, openPack, openBox, total, RARITIES } from '../src/rules.js'
 import { find, none } from '../src/filter.js'
 const cards = JSON.parse(readFileSync(new URL('../src/cards.json', import.meta.url)))
 const byId = Object.fromEntries(cards.map(c => [c.id, c]))
@@ -53,4 +53,28 @@ test('search', () => {
   assert.ok(ids({ q: 'ニラチャン' }).length > 20); assert.ok(ids({ q: 'nira study' }).includes('1st_1'))
   assert.equal(ids({ attr: ['Chaos'] }).length, 5); assert.equal(ids({ rarity: ['SE'], set: [4] }).length, 3)
   assert.equal(ids({ sort: 'night', desc: true })[0], '4th_28'); assert.equal(byId[ids({ sort: 'night' }).at(-1)].night, null)
+})
+
+test('auto-built decks are legal and follow what was asked for', async () => {
+  const { buildDeck, STYLES, SONGS } = await import('../src/battle/ai.js')
+  const all = JSON.parse(readFileSync(new URL('../src/cards.json', import.meta.url))), by = Object.fromEntries(all.map(c => [c.id, c]))
+  const own = JSON.parse(readFileSync(new URL('../src/my-cards.json', import.meta.url))), have = id => own[id] || 0, mine = all.filter(c => have(c.id))
+  for (const style of Object.keys(STYLES)) for (const attrs of [[], ['Flame'], ['Wind', 'Darkness'], ['Chaos']]) for (const song of ['', SONGS[0]]) {
+    const deck = buildDeck(all, { style, attrs, song }), n = {}; for (const id of deck) n[id] = (n[id] || 0) + 1
+    assert.equal(deck.length, 20); assert.ok(Object.values(n).every(x => x <= 2))
+    if (attrs.length && !song && attrs[0] !== 'Chaos') assert.ok(deck.filter(id => attrs.includes(by[id].attr)).length >= 12, `${style} ${attrs}`)
+    if (song && !attrs.length) assert.ok(deck.filter(id => by[id].name.includes(song)).length >= 6, `${style} ${song}`)
+    const d2 = buildDeck(mine, { style, attrs, song }, Math.random, have), m = {}; for (const id of d2) m[id] = (m[id] || 0) + 1
+    assert.equal(d2.length, 20); assert.ok(Object.entries(m).every(([id, x]) => x <= Math.min(2, have(id))), 'only cards you own')
+  }
+})
+
+test('a booster box has 10 full packs, 2 URs and 7 or 8 SRs', () => {
+  let secret = 0
+  for (let n = 0; n < 400; n++) for (const set of [1 + n % 4]) {
+    const box = openBox(set, cards), all = box.flat(), count = r => all.filter(c => c.rarity === r).length
+    assert.equal(box.length, 10); assert.ok(box.every(p => p.length === 5 && p.every(c => c.set === set) && new Set(p.map(c => c.id)).size === 5))
+    assert.equal(count('UR'), 2); assert.equal(count('SR') + count('SE'), 8); secret += count('SE')
+  }
+  assert.ok(secret > 15 && secret < 75)
 })

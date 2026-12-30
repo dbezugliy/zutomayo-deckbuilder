@@ -1,6 +1,6 @@
 # ZTMY Decks
 
-A deck builder for ZUTOMAYO CARD on Android: every card of sets 1 to 4 in English, deck building from all cards or only your own, battles against a computer player, and booster packs to tear open for fun. Works offline; the app has no internet permission.
+A deck builder for ZUTOMAYO CARD on Android: every card of sets 1 to 4 in English and 62 promo cards, deck building by hand or automatically from all cards or only your own, battles against a computer player on the official mat (flat or 3D), booster packs and boxes to open, and a searchable rulebook. Works offline; the app has no internet permission.
 
 Fan-made. Cards and art © ZUTOMAYO.
 
@@ -21,7 +21,8 @@ Or without a computer: on GitHub, open Actions, Android release, Run workflow, a
 
 - `data/`: the official Japanese card data, English names (as printed), English effects, errata. After a change run `python3 tools/build_cards.py` and `python3 tools/build_skill.py`.
 - `web/src/battle/engine.js`: the rules of a match. `conditions.js` reads the regular effects from their English text, `ai.js` is the computer player, `arena.js` the screen, `coin.js` the coin flip (the Chronos Medal, with its logo and words taken from photos of a real one).
-- `web/src/foil.js`: the card shader. `packs.js`: pack opening. `browse.js`, `gallery.js`, `decks.js`, `viewer.js`: the rest.
+- `web/src/foil.js`: the card shader. Every set has its own foils; `FOILS` lists them, matched to photos of real cards. `lean.js`: tilting the phone. `packs.js`: opening packs and boxes. `rulebook.js`: the rules, read from the skill's text. `browse.js`, `gallery.js`, `decks.js`, `viewer.js`: the rest.
+- `web/src/promos.json`: limited cards, for the gallery only. They never go into decks or matches.
 - `web/src/my-cards.json`: the cards the app starts with as owned.
 - `app/`: the Android shell, which shows the bundled screens and saves to a file.
 - `claude-plugins/`: two Claude skills, the game's rules and the set-up of new Android apps.
@@ -30,6 +31,8 @@ Or without a computer: on GitHub, open Actions, Android release, Run workflow, a
 
 Add the cards to `data/official_cards.json` (same fields), their names and new effects to `data/*.en.txt`, pictures to `web/public/cards/full` (700 x 978) and `thumb` (400 wide), and the set to `SETS` in `web/src/rules.js`. `npm test` names every effect that has no rule yet.
 
+It also needs a pack and a box front in `web/public/packs`, a box colour in `packs.js`, and its foils in `foil.js`.
+
 ## Development
 
     cd web && npm ci
@@ -37,4 +40,4 @@ Add the cards to `data/official_cards.json` (same fields), their names and new e
     npm test
     npm run build && cd .. && ./gradlew assembleDebug    # "ZTMY (test)", installs next to the release
 
-Card data and pictures come from https://zutomayocard.net, by way of https://github.com/park001024/zutomayo-card-db.
+Card data and pictures come from https://zutomayocard.net, by way of https://github.com/park001024/zutomayo-card-db. The mat is drawn from the official field mat PDF, and the card back, logo, attribute marks and textures from the official site; pack and box fronts are the official shop's product photos (the box of set 1 and the promo cards come from https://uribimog.com).

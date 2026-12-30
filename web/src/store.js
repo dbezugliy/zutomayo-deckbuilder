@@ -1,17 +1,24 @@
 // Everything the person makes: decks, their cards, pulls and settings. Kept in one file on the phone.
 import all from './cards.json'
+import extra from './promos.json' // Limited cards: to look at only, never in decks or matches.
 import mine from './my-cards.json' // The cards in the photos of 30 December 2026.
 export const cards = all
+export const promos = extra
 export const byId = Object.fromEntries(all.map(c => [c.id, c]))
+const known = { ...byId, ...Object.fromEntries(extra.map(c => [c.id, c])) }
 
-const fresh = () => ({ v: 2, owned: { ...mine }, decks: [], packs: { opened: {}, pulls: {} }, theme: 'dark', sound: true, level: 1, record: { won: 0, lost: 0, drawn: 0 }, match: null })
+/** The colours of the logo and of the five sets' boxes. */
+export const COLOURS = [['purple', 'Logo purple', '#6a45c4'], ['magenta', 'Watchtower pink', '#d8307f'], ['cyan', 'Off Minor blue', '#2f93a8'], ['navy', 'Fantasy navy', '#3d4bb8'], ['lime', 'Duet lime', '#a5c52c']]
+const fresh = () => ({ v: 3, owned: { ...mine }, decks: [], packs: { opened: {}, pulls: {} }, theme: 'dark', colour: 'purple', tilt: true, view: '2d', sound: true, level: 1, match: null })
 /** Accepts any saved text, keeps what makes sense and drops cards that do not exist. */
 export function clean(raw) {
   const s = { ...fresh(), ...(raw && typeof raw === 'object' ? raw : {}) }
-  const counts = o => Object.fromEntries(Object.entries(o || {}).filter(([id, n]) => byId[id] && Number.isInteger(n) && n > 0))
+  const counts = (o, in_ = byId) => Object.fromEntries(Object.entries(o || {}).filter(([id, n]) => in_[id] && Number.isInteger(n) && n > 0))
   // Version 1 followed the time of day unless told otherwise. Dark is the default now.
-  if (raw && (raw.v || 1) < 2) { s.theme = raw.theme === 'day' ? 'light' : 'dark'; s.v = 2 }
-  s.owned = counts(s.owned)
+  if (raw && (raw.v || 1) < 2) { s.theme = raw.theme === 'day' ? 'light' : 'dark'; }
+  s.v = 3; delete s.record // Wins and losses are not kept.
+  if (!COLOURS.some(c => c[0] === s.colour)) s.colour = 'purple'
+  s.owned = counts(s.owned, known)
   s.packs = { opened: s.packs?.opened || {}, pulls: counts(s.packs?.pulls) }
   s.decks = (Array.isArray(s.decks) ? s.decks : []).filter(d => d && d.id).map(d => ({ id: String(d.id), name: String(d.name || 'Deck'), pool: d.pool === 'mine' ? 'mine' : 'all', cover: byId[d.cover] ? d.cover : '', cards: counts(d.cards), edited: d.edited || 0 }))
   return s
