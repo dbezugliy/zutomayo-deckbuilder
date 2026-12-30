@@ -167,9 +167,9 @@ export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matche
 
 /** A canvas with one card in it. Drag turns it, two fingers or a double tap zoom, tilting the phone moves the light. */
 export class FoilCard {
-  constructor({ size = .8, zoom = true, onTap, onDrag, onPinch, onZoom } = {}) {
+  constructor({ size = .8, zoom = true, onTap, onDrag, onPinch, onZoom, onFlip } = {}) {
     this.el = document.createElement('canvas'); this.el.className = 'foil'
-    Object.assign(this, { size, canZoom: zoom, onTap, onDrag, onPinch, onZoom, fixed: false, glare: -1e9, rx: 0, ry: 0, rz: 0, vx: 0, vy: 0, tx: 0, ty: 0, face: 0, faceNow: 0, x: 0, y: 0, z: 1, X: 0, Y: 0, Z: 1, flash: 0, ready: 0, glow: [0, 0, 0], kind: [0, 0], progs: new Map(), idle: true, t0: performance.now(), soft: .12 })
+    Object.assign(this, { size, canZoom: zoom, onTap, onDrag, onPinch, onZoom, onFlip, fixed: false, glare: -1e9, rx: 0, ry: 0, rz: 0, vx: 0, vy: 0, tx: 0, ty: 0, face: 0, faceNow: 0, x: 0, y: 0, z: 1, X: 0, Y: 0, Z: 1, flash: 0, ready: 0, glow: [0, 0, 0], kind: [0, 0], progs: new Map(), idle: true, t0: performance.now(), soft: .12 })
     watchLean()
     const gl = this.gl = this.el.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true })
     if (gl) this.setup(); this.touch()
@@ -207,13 +207,13 @@ export class FoilCard {
     if (t) await put(thumb(card.id)).catch(() => {}); await put(full(card.id)).catch(() => {})
   }
   touch() {
-    const el = this.el, on = new Map(); let moved = 0, t0 = 0, gap = 0, last = 0, startZ = 1, pinched = false, big = false
+    const el = this.el, on = new Map(); let moved = 0, t0 = 0, gap = 0, last = 0, startZ = 1, pinched = false, big = false, trail = []
     const told = () => { const b = this.Z > 1.05 && this.canZoom; if (b !== big) this.onZoom?.(big = b) }
     const spread = () => { const [a, b] = [...on.values()]; return Math.hypot(a.x - b.x, a.y - b.y) }
-    el.addEventListener('pointerdown', e => { try { el.setPointerCapture(e.pointerId) } catch {} on.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (on.size === 1) { moved = 0; t0 = e.timeStamp; pinched = false } else { gap = Math.max(20, spread()); startZ = this.Z; moved = 99; if (this.canZoom && !pinched) { pinched = true; this.onPinch?.() } } this.held = true })
+    el.addEventListener('pointerdown', e => { try { el.setPointerCapture(e.pointerId) } catch {} on.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (on.size === 1) { moved = 0; t0 = e.timeStamp; pinched = false; trail = [[e.clientX, e.clientY, e.timeStamp]] } else { gap = Math.max(20, spread()); startZ = this.Z; moved = 99; if (this.canZoom && !pinched) { pinched = true; this.onPinch?.() } } this.held = true })
     el.addEventListener('pointermove', e => {
       const p = on.get(e.pointerId); if (!p) return
-      const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy)
+      const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy); trail.push([e.clientX, e.clientY, e.timeStamp]); if (trail.length > 30) trail.shift()
       if (on.size === 2 && this.canZoom) { // What is between the fingers stays between them.
         const b = el.getBoundingClientRect(), [p1, p2] = [...on.values()], mx = ((p1.x + p2.x) / 2 - b.left - b.width / 2) * 2 / b.height, my = -((p1.y + p2.y) / 2 - b.top - b.height / 2) * 2 / b.height, was = this.Z; this.Z = Math.max(1, Math.min(4.5, startZ * spread() / gap)); const by = this.Z / was
         this.X = mx - (mx - this.X) * by + dx / b.height; this.Y = my - (my - this.Y) * by - dy / b.height; this.bound(); told() }
@@ -224,6 +224,11 @@ export class FoilCard {
     })
     const up = e => {
       if (!on.delete(e.pointerId)) return
+      // A quick sideways swipe turns the card over, the way it was swiped.
+      if (!on.size && this.onFlip && !pinched && this.Z <= 1.05 && e.type === 'pointerup') {
+        const late = trail.filter(q => e.timeStamp - q[2] < 100), a = late[0], b = late.at(-1)
+        if (late.length > 1) { const x = b[0] - a[0], y = b[1] - a[1]; if (Math.abs(x) > 36 && Math.abs(x) > Math.abs(y) * 1.2 && Math.abs(x) / Math.max(12, b[2] - a[2]) > .65) { this.face += Math.sign(x) * Math.PI; this.onFlip() } }
+      }
       if (!on.size) { this.held = false; if (this.Z <= 1.05) this.tx = this.ty = 0
         if (moved < 9 && e.type === 'pointerup' && e.timeStamp - t0 < 350) {
           if (this.canZoom && e.timeStamp - last < 300) { clearTimeout(this.tap); last = 0; this.Z = this.Z > 1.05 ? 1 : 2.6; const b = el.getBoundingClientRect(); this.X = -((e.clientX - b.left) / b.width - .5) * 2 * b.width / b.height * 1.6; this.Y = ((e.clientY - b.top) / b.height - .5) * 2 * 1.6; this.bound() }
@@ -234,7 +239,7 @@ export class FoilCard {
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up)
   }
   bound() { const m = Math.max(0, this.Z * this.size - this.size * .55); this.X = Math.max(-m * .72, Math.min(m * .72, this.X)); this.Y = Math.max(-m, Math.min(m, this.Y)) }
-  level() { this.tx = this.ty = this.X = this.Y = 0; this.Z = 1 }
+  level() { this.face = this.faceNow = 0; this.tx = this.ty = this.X = this.Y = 0; this.Z = 1 }
   loop(t) {
     if (this.dead) return
     this.frame = requestAnimationFrame(this.loop); const gl = this.gl, el = this.el
@@ -251,7 +256,7 @@ export class FoilCard {
     // Fit the card to the canvas by whichever side is tighter.
     const fit = Math.min(1, w / h / .7157) * this.size
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(this.prog)
-    gl.uniform2f(this.u.uView, h / w, 1); gl.uniform3f(this.u.uRot, this.rx, this.ry + this.faceNow, this.rz); gl.uniform3f(this.u.uPose, this.x, this.y, fit * this.z)
+    gl.uniform2f(this.u.uView, h / w, 1); gl.uniform3f(this.u.uRot, this.rx * Math.cos(this.faceNow), this.ry + this.faceNow, this.rz); gl.uniform3f(this.u.uPose, this.x, this.y, fit * this.z)
     gl.uniform1f(this.u.uTime, s); gl.uniform1f(this.u.uFlash, this.flash); gl.uniform1f(this.u.uGlare, Math.max(0, Math.min(1, (t - this.glare) / 520))); gl.uniform1f(this.u.uReady, this.ready); gl.uniform3fv(this.u.uGlow, this.glow)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
   }

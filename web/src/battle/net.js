@@ -70,7 +70,7 @@ export class Room {
   deal() { this.tell({ t: 'go', v: PROTO, m: this.m, seed: this.seed, free: this.free, name: this.me.name, ids: this.me.ids }) }
 
   /** Your next answer, and the friend's answer number k. */
-  mine(v) { const k = this.sent.push(v === undefined ? null : v) - 1; this.tell({ t: 'a', m: this.m, k, v: this.sent[k] }) }
+  mine(v) { const k = this.sent.push(v === undefined ? null : v) - 1; const m = this.m, say = () => { if (this.m === m) this.tell({ t: 'a', m, k, v: this.sent[k] }) }; say(); setTimeout(say, 600) } // Twice, so one lost message costs nobody a wait.
   theirs(k) { return k in this.got ? Promise.resolve(this.got[k]) : new Promise(r => { this.wait[k] = r }) }
   /** After each turn both phones compare sums of the whole match. */
   sum(turn, h) { this.tell({ t: 'sum', m: this.m, turn, h }); this.compare(turn, 0, h) }

@@ -103,15 +103,15 @@ export function buildDeck(cards, want, rnd = Math.random, have = () => 2) {
     let v = (c.kind === 'Character' ? c.night * nw + c.day * dw + (c.effect ? 12 : 0) : plus(c) * 1.1) - c.cost * (style === 'fast' ? 15 : style === 'heavy' ? 5 : 9) + c.power * (style === 'heavy' ? 24 : 16) + rnd() * 32
     if (home) v += isHome(c.attr) ? asked ? 70 : 34 : -6
     const named = [...c.effect.matchAll(/\((STUDY ME|Neko Reset|SHADE|TAIDADA)\)/g)].map(m => m[1])
-    if (named.length) v += named.includes(song) ? 45 : -200; if (song && c.name.endsWith(`(${song})`)) v += asked ? 75 : 40
+    if (named.length) v += named.includes(song) ? 45 : -200; if (song && c.name.endsWith(`(${song})`)) v += asked ? 106 : 40
     const mine = c.effect.match(/(?:your Character is|last turn was|has only|or more|each|a|an) (Darkness|Flame|Electric|Wind)/); if (mine && !/opponent's (Character is|Power Charger)/.test(c.effect)) v += isHome(mine[1]) ? 14 : -60
     if (/opponent's Character is/.test(c.effect)) v -= 14; if (PAY.has(c.id)) v -= 150
     if (style === 'Night' && /at night|midnight/.test(c.effect)) v += 25; if (style === 'Day' && /in the day|noon/.test(c.effect)) v += 25; if ((style === 'Night' && /in the day/.test(c.effect)) || (style === 'Day' && /at night/.test(c.effect))) v -= 60
     if (style === 'guard' && /Recover [0-9]|you take damage, reduce/.test(c.effect)) v += 60; if (style === 'tricks' && c.effect) v += 14
     return v
   }
-  const ranked = cards.map(c => [score(c), c]).sort((a, b) => b[0] - a[0]).map(x => x[1]), deck = [], n = {}
-  const fill = (k, test) => { for (const c of ranked) { while (k > 0 && (n[c.id] || 0) < Math.min(2, have(c.id)) && test(c)) { deck.push(c.id); n[c.id] = (n[c.id] || 0) + 1; k--; if (rnd() < .4) break } if (k <= 0) return } }
+  const ofSong = c => song && c.name.includes(song), ranked = cards.map(c => [score(c), c]).sort((a, b) => b[0] - a[0]).map(x => x[1]), deck = [], n = {}
+  const fill = (k, test) => { for (const c of ranked) { while (k > 0 && (n[c.id] || 0) < Math.min(2, have(c.id)) && test(c)) { deck.push(c.id); n[c.id] = (n[c.id] || 0) + 1; k--; if (rnd() < (asked && ofSong(c) ? .12 : .4)) break } if (k <= 0) return } }
   const ch = c => c.kind === 'Character', [free, low, big, e1, e2, area] = STYLES[style][2]
   fill(free, c => ch(c) && !c.cost && c.power); fill(low, c => ch(c) && c.cost >= 1 && c.cost <= 3); fill(big, c => ch(c) && c.cost >= 4 && c.cost <= 6)
   fill(e1, c => c.kind === 'Enchant' && c.cost <= 2 && c.power); fill(e2, c => c.kind === 'Enchant' && c.cost <= 4); fill(area, c => c.kind === 'Area Enchant')

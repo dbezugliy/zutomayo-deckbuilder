@@ -3,6 +3,8 @@ import { h, layer, sheet, iconButton, attr, stars, orbit } from './ui.js'
 import { FoilCard, thumb } from './foil.js'
 import { SETS, code } from './rules.js'
 import { own } from './browse.js'
+import { sfx } from './sound.js'
+import { buzz } from './store.js'
 
 const stat = (label, value, cls = '') => h('div', { class: 'stat ' + cls }, h('dt', {}, label), h('dd', {}, value))
 export function details(c) {
@@ -17,7 +19,7 @@ export function details(c) {
 export const explain = c => sheet(c.name, () => h('div', { class: 'scroll explain' }, details(c).filter(Boolean).slice(1)))
 /** extra(card) may add a stepper for the deck being edited. */
 export function view(card, list = [card], extra) {
-  const foil = new FoilCard({ size: .9, onTap: () => el.classList.toggle('alone') })
+  const foil = new FoilCard({ size: .9, onTap: () => el.classList.toggle('alone'), onFlip: () => { sfx.flip(); buzz(8) } })
   const info = h('div', { class: 'info' }), wash = h('div', { class: 'wash' }), acts = h('div', { class: 'acts' }); let i = Math.max(0, list.indexOf(card))
   const where = h('span', { class: 'quiet' }), prev = iconButton('back', 'Previous card', () => go(-1)), next = iconButton('next', 'Next card', () => go(1))
   const el = h('div', { class: 'viewer' }, wash, h('div', { class: 'stage' }, foil.el, iconButton('close', 'Close', () => close(), 'x')), h('div', { class: 'flick' }, prev, where, next), info)
