@@ -50,8 +50,9 @@ export function arena(match, done) {
       this.s = s; mat.style.transform = deep ? `translate(-50%,-50%) translateY(${H_ * .02}px) rotateX(${this.tilt}deg) rotateZ(${this.yaw}deg) scale3d(${s},${s},${s})` : `translate(-50%,-50%) translateY(${17 * s}px) scale3d(${s},${s},${s})`
     } }
   { let from = null
-    table.onpointerdown = e => { from = [e.clientX, e.clientY, cam.yaw, cam.tilt]; cam.moved = false }
-    addEventListener('pointermove', table.drag = e => { if (!from || gone) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (!cam.moved && Math.hypot(dx, dy) < 9) return; cam.moved = true; if (state.view !== '3d') return; mat.classList.add('now'); cam.yaw = Math.max(-75, Math.min(75, from[2] + dx * .3)); cam.tilt = Math.max(8, Math.min(64, from[3] - dy * .2)); cam.aim() })
+    // The mat goes where the finger takes it: the near half turns the opposite way from the far half.
+    table.onpointerdown = e => { const m = mat.getBoundingClientRect(); from = [e.clientX, e.clientY, cam.yaw, cam.tilt, e.clientY > m.top + m.height * .42 ? -1 : 1]; cam.moved = false }
+    addEventListener('pointermove', table.drag = e => { if (!from || gone) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (!cam.moved && Math.hypot(dx, dy) < 9) return; cam.moved = true; if (state.view !== '3d') return; mat.classList.add('now'); cam.yaw = Math.max(-75, Math.min(75, from[2] + dx * .3 * from[4])); cam.tilt = Math.max(8, Math.min(64, from[3] + dy * .2 * from[4])); cam.aim() })
     addEventListener('pointerup', table.drop = e => { if (gone) { removeEventListener('pointermove', table.drag); removeEventListener('pointerup', table.drop); return } if (!from) return; from = null; mat.classList.remove('now'); if (!cam.moved) { if (e.timeStamp - cam.last < 320) cam.home(); cam.last = e.timeStamp; if (!e.target.closest?.('.bc,.zone')) hurry?.() } })
   }
   /** A place on the glass as mat units, close enough to start a glide from. */

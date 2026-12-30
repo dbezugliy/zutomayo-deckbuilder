@@ -14,7 +14,7 @@ void main(){
   vPos=w; float d=4.6; gl_Position=vec4(w.xy*uView*d,-w.z*.1*d,d-w.z);
 }`
 const FRAG = `precision highp float;
-uniform sampler2D uArt,uBack; uniform float uTime,uFlash,uReady; uniform vec3 uGlow; varying vec2 vUv; varying vec3 vPos; varying mat3 vR;
+uniform sampler2D uArt,uBack; uniform float uTime,uFlash,uReady,uGlare; uniform vec3 uGlow; varying vec2 vUv; varying vec3 vPos; varying mat3 vR;
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec2 h2(vec2 p){float n=h1(p);return vec2(n,h1(p+n+3.1));}
 vec3 spec(float t){return clamp(.5+.62*cos(6.28318*(t+vec3(0.,.33,.67))),0.,1.);}
@@ -129,7 +129,9 @@ void main(){
   // Clear coat: a soft lamp, and a brighter edge at grazing angles.
   float gl=pow(max(H.z,0.),90.)*.2+pow(max(H.z,0.),900.)*.35; c+=gl;
   c+=pow(1.-max(dot(n0,V),0.),3.)*.35;
-  c*=.9+.14*smoothstep(-.6,.8,dot(n0,L)); c+=smoothstep(-.035,0.,e)*.08; c=mix(c,vec3(1.)-smoothstep(-1.6,0.,e)*(1.-uGlow)*.75,uFlash);
+  c*=.9+.14*smoothstep(-.6,.8,dot(n0,L)); c+=smoothstep(-.035,0.,e)*.08; c=mix(c,vec3(1.),uFlash);
+  // A glare that draws back from the lower right to the upper left.
+  if(uGlare<1.){float at=((1.-vUv.x)+vUv.y)*.5+vn(vUv*vec2(5.,7.))*.16-.08,line=mix(.16,1.2,uGlare);c=mix(c,vec3(1.),smoothstep(line-.10,line+.08,at));}
   gl_FragColor=vec4(c*a,a)*uReady;
 }`
 /** Pattern and depth of the embossing, by rarity and then by set. */
@@ -167,7 +169,7 @@ export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matche
 export class FoilCard {
   constructor({ size = .8, zoom = true, onTap, onDrag } = {}) {
     this.el = document.createElement('canvas'); this.el.className = 'foil'
-    Object.assign(this, { size, canZoom: zoom, onTap, onDrag, fixed: false, veil: 0, rx: 0, ry: 0, rz: 0, vx: 0, vy: 0, tx: 0, ty: 0, face: 0, faceNow: 0, x: 0, y: 0, z: 1, X: 0, Y: 0, Z: 1, flash: 0, ready: 0, glow: [0, 0, 0], kind: [0, 0], progs: new Map(), idle: true, t0: performance.now(), soft: .12 })
+    Object.assign(this, { size, canZoom: zoom, onTap, onDrag, fixed: false, glare: -1e9, rx: 0, ry: 0, rz: 0, vx: 0, vy: 0, tx: 0, ty: 0, face: 0, faceNow: 0, x: 0, y: 0, z: 1, X: 0, Y: 0, Z: 1, flash: 0, ready: 0, glow: [0, 0, 0], kind: [0, 0], progs: new Map(), idle: true, t0: performance.now(), soft: .12 })
     watchLean()
     const gl = this.gl = this.el.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true })
     if (gl) this.setup(); this.touch()
@@ -188,7 +190,7 @@ export class FoilCard {
     if (!this.progs.has(key)) {
       const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) throw Error(gl.getShaderInfoLog(o)); return o }
       const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `#define KIND ${kind}\n#define RELIEF ${relief.toFixed(2)}\n` + FRAG)); gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); gl.useProgram(p)
-      const u = Object.fromEntries(['uView', 'uRot', 'uPose', 'uArt', 'uBack', 'uTime', 'uFlash', 'uReady', 'uGlow'].map(n => [n, gl.getUniformLocation(p, n)])); gl.uniform1i(u.uArt, 0); gl.uniform1i(u.uBack, 1); this.progs.set(key, { p, u })
+      const u = Object.fromEntries(['uView', 'uRot', 'uPose', 'uArt', 'uBack', 'uTime', 'uFlash', 'uReady', 'uGlow', 'uGlare'].map(n => [n, gl.getUniformLocation(p, n)])); gl.uniform1i(u.uArt, 0); gl.uniform1i(u.uBack, 1); this.progs.set(key, { p, u })
     }
     const { p, u } = this.progs.get(key); this.prog = p; this.u = u; gl.useProgram(p)
   }
@@ -222,7 +224,7 @@ export class FoilCard {
         if (moved < 9 && e.type === 'pointerup' && e.timeStamp - t0 < 350) {
           if (this.canZoom && e.timeStamp - last < 300) { clearTimeout(this.tap); last = 0; this.Z = this.Z > 1.05 ? 1 : 2.6; const b = el.getBoundingClientRect(); this.X = -((e.clientX - b.left) / b.width - .5) * 2 * b.width / b.height * 1.6; this.Y = ((e.clientY - b.top) / b.height - .5) * 2 * 1.6; this.bound() }
           else { last = e.timeStamp; if (this.onTap) this.tap = setTimeout(() => this.onTap(), this.canZoom ? 300 : 0) } } }
-      if (this.Z <= 1.05) this.Z = 1, this.X = this.Y = 0
+      if (this.Z <= 1.05 && !this.fixed) this.Z = 1, this.X = this.Y = 0
     }
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up)
   }
@@ -244,7 +246,7 @@ export class FoilCard {
     const fit = Math.min(1, w / h / .7157) * this.size
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(this.prog)
     gl.uniform2f(this.u.uView, h / w, 1); gl.uniform3f(this.u.uRot, this.rx, this.ry + this.faceNow, this.rz); gl.uniform3f(this.u.uPose, this.x, this.y, fit * this.z)
-    gl.uniform1f(this.u.uTime, s); gl.uniform1f(this.u.uFlash, Math.max(this.flash, this.veil)); gl.uniform1f(this.u.uReady, this.ready); gl.uniform3fv(this.u.uGlow, this.glow)
+    gl.uniform1f(this.u.uTime, s); gl.uniform1f(this.u.uFlash, this.flash); gl.uniform1f(this.u.uGlare, Math.max(0, Math.min(1, (t - this.glare) / 520))); gl.uniform1f(this.u.uReady, this.ready); gl.uniform3fv(this.u.uGlow, this.glow)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
   }
   end() { this.dead = true; cancelAnimationFrame(this.frame); clearTimeout(this.tap); this.gl?.getExtension('WEBGL_lose_context')?.loseContext(); this.el.remove() }
