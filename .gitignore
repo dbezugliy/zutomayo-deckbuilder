@@ -1,6 +1,14 @@
-# Signing material must never be committed (this repo is public)
-*.p12
+.gradle/
+build/
+local.properties
 *.jks
 *.keystore
-*.pem
-github-secrets.txt
+signing.properties
+.idea/
+*.iml
+.kotlin/
+node_modules/
+app/src/main/assets/web/
+.claude/
+KEYSTORE_BASE64.txt
+KEYSTORE_PASSWORD.txt
