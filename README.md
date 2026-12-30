@@ -15,6 +15,8 @@ Every update after that: commit, push, then push a version tag. GitHub Actions t
     git tag v1.0.1
     git push origin v1.0.1
 
+Or without a computer: on GitHub, open Actions, Android release, Run workflow, and type the version.
+
 ## Where things are
 
 - `data/`: the official Japanese card data, English names (as printed), English effects, errata. After a change run `python3 tools/build_cards.py` and `python3 tools/build_skill.py`.
