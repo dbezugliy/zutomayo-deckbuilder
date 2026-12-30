@@ -197,7 +197,7 @@ function opening(set, done, inBox) {
   const RARE = ['SR', 'UR', 'SE'], SIZE = .74
   async function go() {
     let n = 0, busy = true
-    const make = () => { const f = new FoilCard({ size: SIZE, zoom: false, onDrag: (dx, dy, e) => pull(f, dx, dy, e) }); f.fixed = true; f.idle = false; f.glide = .16; f.el.setAttribute('aria-label', 'Card'); f.el.addEventListener('pointerup', () => drop(f)); f.el.addEventListener('pointercancel', () => drop(f)); return f }
+    const make = () => { const f = new FoilCard({ size: SIZE, zoom: false, onDrag: (dx, dy, e) => pull(f, dx, dy, e), onPinch: () => { if (f !== foil) return; if (foil.Z <= 1.05) settle(); foil.glide = .45 }, onZoom: big => { stage.classList.toggle('zoomed', big); if (big) hint.classList.add('gone') } }); f.fixed = true; f.idle = false; f.glide = .16; f.el.setAttribute('aria-label', 'Card'); f.el.addEventListener('pointerup', () => drop(f)); f.el.addEventListener('pointercancel', () => drop(f)); return f }
     foil = make(); const peek = h('div', { class: 'peek' }), reveal = h('div', { class: 'reveal behind' }, peek, foil.el), sr = stage.getBoundingClientRect(), pr = wrap.getBoundingClientRect(); stage.insertBefore(reveal, holder)
     const cardH = sr.height * Math.min(1, sr.width / sr.height / .7157) * SIZE, cardW = cardH * .7157; Object.assign(peek.style, { width: `${cardW}px`, height: `${cardH}px` }); foil.el.style.zIndex = 11
     const tag = () => { const c = pulled[n]; label.replaceChildren(h('b', {}, c.name), h('span', { class: 'r' + c.rarity }, c.rarity), ...(fresh[n] ? [h('em', {}, 'New')] : []), iconButton('info', `What ${c.name} does`, () => explain(c))); label.classList.add('in') }
@@ -213,19 +213,19 @@ function opening(set, done, inBox) {
       // Held back: however far a slow finger goes, the card gives only this much.
       const give = 13 * Math.tanh(d / 70), u = 2 / sr.height; foil.glide = .5; foil.X = ux * give * u; foil.Y = -uy * give * u; foil.rz = -ux * give * .0011; peek.classList.add('on'); [...peek.children].forEach((i, k) => { i.style.transform = `translate(${-ux * give * (k * .48 - .1)}px,${-uy * give * (k * .48 - .1)}px)` })
     }
-    function drop(f) { if (f !== foil || busy) return; const d = Math.hypot(hx, hy), fast = pace(); if (!foil.fixed) { const dir = [hx / (d || 1), hy / (d || 1)]; hx = hy = 0; track = []; if (d > 70 && fast > .7) leave(dir); return } d > 26 && fast > .42 ? next([hx / d, hy / d]) : settle() }
+    function drop(f) { if (f !== foil || busy) return; if (foil.Z > 1.05) { hx = hy = 0; track = []; return } const d = Math.hypot(hx, hy), fast = pace(); if (!foil.fixed) { const dir = [hx / (d || 1), hy / (d || 1)]; hx = hy = 0; track = []; if (d > 70 && fast > .7) leave(dir); return } d > 26 && fast > .42 ? next([hx / d, hy / d]) : settle() }
     async function next(dir = [-1, 0]) {
-      if (busy || over || n >= pulled.length - 1) return; busy = true; settle(); label.classList.remove('in'); sfx.slide(); buzz(8); n++; const c = pulled[n], rare = RARE.includes(c.rarity)
+      if (busy || over || n >= pulled.length - 1) return; busy = true; foil.canZoom = false; foil.Z = 1; stage.classList.remove('zoomed'); settle(); label.classList.remove('in'); sfx.slide(); buzz(8); n++; const c = pulled[n], rare = RARE.includes(c.rarity)
       const gone = foil; gone.glide = .19; gone.X = dir[0] * 2.6; gone.Y = -dir[1] * 2.6; gone.rz = -dir[0] * .4; gone.el.style.zIndex = 12; peek.firstChild?.remove()
       foil = under; under = gone; foil.el.style.zIndex = 11; foil.el.style.visibility = ''
       if (rare) shine(c); await wait(rare ? 620 : 210); if (over) return; if (n < pulled.length - 1) lay(); else gone.el.style.visibility = 'hidden'; arrive()
     }
     /** The last card goes the same way: a quick swipe and we are done with this pack. */
-    async function leave(dir) { busy = true; foil.fixed = true; foil.glide = .19; foil.X = dir[0] * 2.6; foil.Y = -dir[1] * 2.6; foil.rz = -dir[0] * .4; label.classList.remove('in'); hint.classList.add('gone'); sfx.slide(); buzz(8); await wait(240); finish() }
+    async function leave(dir) { busy = true; foil.canZoom = false; foil.fixed = true; foil.glide = .19; foil.X = dir[0] * 2.6; foil.Y = -dir[1] * 2.6; foil.rz = -dir[0] * .4; label.classList.remove('in'); hint.classList.add('gone'); sfx.slide(); buzz(8); await wait(240); finish() }
     function arrive() {
       const c = pulled[n], end = n === pulled.length - 1; tag(); if (c.rarity === 'R') { foil.flash = .3; fx.burst(innerWidth / 2, innerHeight / 2, 12, [LIGHT.R[0], '#fff'], 6, 5); sfx.good() }
-      if (end) { foil.fixed = false; foil.idle = true; hint.textContent = 'Drag slowly to turn it. Swipe it away to go on.'; stage.classList.add('last'); skip.textContent = inBox ? 'Back to the box' : 'Results' } else hint.textContent = 'Swipe to the next card'
-      busy = false; hint.classList.remove('gone')
+      if (end) { foil.fixed = false; foil.idle = true; hint.textContent = 'Drag slowly to turn it, pinch to zoom. Swipe it away to go on.'; stage.classList.add('last'); skip.textContent = inBox ? 'Back to the box' : 'Results' } else hint.textContent = n ? 'Swipe to the next card' : 'Swipe to the next card. Pinch to zoom in.'
+      busy = false; foil.canZoom = true; hint.classList.remove('gone')
     }
     /** The good card: it swings into place while a white glare wipes across it, and the light comes up behind. */
     function shine(c) {

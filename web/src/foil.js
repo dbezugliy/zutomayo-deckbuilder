@@ -167,9 +167,9 @@ export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matche
 
 /** A canvas with one card in it. Drag turns it, two fingers or a double tap zoom, tilting the phone moves the light. */
 export class FoilCard {
-  constructor({ size = .8, zoom = true, onTap, onDrag } = {}) {
+  constructor({ size = .8, zoom = true, onTap, onDrag, onPinch, onZoom } = {}) {
     this.el = document.createElement('canvas'); this.el.className = 'foil'
-    Object.assign(this, { size, canZoom: zoom, onTap, onDrag, fixed: false, glare: -1e9, rx: 0, ry: 0, rz: 0, vx: 0, vy: 0, tx: 0, ty: 0, face: 0, faceNow: 0, x: 0, y: 0, z: 1, X: 0, Y: 0, Z: 1, flash: 0, ready: 0, glow: [0, 0, 0], kind: [0, 0], progs: new Map(), idle: true, t0: performance.now(), soft: .12 })
+    Object.assign(this, { size, canZoom: zoom, onTap, onDrag, onPinch, onZoom, fixed: false, glare: -1e9, rx: 0, ry: 0, rz: 0, vx: 0, vy: 0, tx: 0, ty: 0, face: 0, faceNow: 0, x: 0, y: 0, z: 1, X: 0, Y: 0, Z: 1, flash: 0, ready: 0, glow: [0, 0, 0], kind: [0, 0], progs: new Map(), idle: true, t0: performance.now(), soft: .12 })
     watchLean()
     const gl = this.gl = this.el.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true })
     if (gl) this.setup(); this.touch()
@@ -207,14 +207,18 @@ export class FoilCard {
     if (t) await put(thumb(card.id)).catch(() => {}); await put(full(card.id)).catch(() => {})
   }
   touch() {
-    const el = this.el, on = new Map(); let moved = 0, t0 = 0, gap = 0, last = 0, startZ = 1
+    const el = this.el, on = new Map(); let moved = 0, t0 = 0, gap = 0, last = 0, startZ = 1, pinched = false, big = false
+    const told = () => { const b = this.Z > 1.05 && this.canZoom; if (b !== big) this.onZoom?.(big = b) }
     const spread = () => { const [a, b] = [...on.values()]; return Math.hypot(a.x - b.x, a.y - b.y) }
-    el.addEventListener('pointerdown', e => { try { el.setPointerCapture(e.pointerId) } catch {} on.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (on.size === 1) { moved = 0; t0 = e.timeStamp } else { gap = spread(); startZ = this.Z; moved = 99 } this.held = true })
+    el.addEventListener('pointerdown', e => { try { el.setPointerCapture(e.pointerId) } catch {} on.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (on.size === 1) { moved = 0; t0 = e.timeStamp; pinched = false } else { gap = Math.max(20, spread()); startZ = this.Z; moved = 99; if (this.canZoom && !pinched) { pinched = true; this.onPinch?.() } } this.held = true })
     el.addEventListener('pointermove', e => {
       const p = on.get(e.pointerId); if (!p) return
       const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy)
-      if (on.size === 2 && this.canZoom) { this.Z = Math.max(1, Math.min(4.5, startZ * spread() / gap)); this.X += dx / el.clientHeight; this.Y -= dy / el.clientHeight; this.bound() }
+      if (on.size === 2 && this.canZoom) { // What is between the fingers stays between them.
+        const b = el.getBoundingClientRect(), [p1, p2] = [...on.values()], mx = ((p1.x + p2.x) / 2 - b.left - b.width / 2) * 2 / b.height, my = -((p1.y + p2.y) / 2 - b.top - b.height / 2) * 2 / b.height, was = this.Z; this.Z = Math.max(1, Math.min(4.5, startZ * spread() / gap)); const by = this.Z / was
+        this.X = mx - (mx - this.X) * by + dx / b.height; this.Y = my - (my - this.Y) * by - dy / b.height; this.bound(); told() }
       else if (on.size === 1 && this.Z > 1.05) { this.X += dx * 2 / el.clientHeight; this.Y -= dy * 2 / el.clientHeight; this.bound() }
+      else if (pinched) return // Fingers still down after a pinch don't swipe or turn the card.
       else if (this.fixed) this.onDrag?.(dx, dy, e)
       else if (on.size === 1) { this.ty = Math.max(-1.05, Math.min(1.05, this.ty + dx * .0062)); this.tx = Math.max(-.85, Math.min(.85, this.tx + dy * .0062)); this.onDrag?.(dx, dy, e) }
     })
@@ -224,7 +228,8 @@ export class FoilCard {
         if (moved < 9 && e.type === 'pointerup' && e.timeStamp - t0 < 350) {
           if (this.canZoom && e.timeStamp - last < 300) { clearTimeout(this.tap); last = 0; this.Z = this.Z > 1.05 ? 1 : 2.6; const b = el.getBoundingClientRect(); this.X = -((e.clientX - b.left) / b.width - .5) * 2 * b.width / b.height * 1.6; this.Y = ((e.clientY - b.top) / b.height - .5) * 2 * 1.6; this.bound() }
           else { last = e.timeStamp; if (this.onTap) this.tap = setTimeout(() => this.onTap(), this.canZoom ? 300 : 0) } } }
-      if (this.Z <= 1.05 && !this.fixed) this.Z = 1, this.X = this.Y = 0
+      if (this.Z <= 1.05 && (!this.fixed || this.canZoom)) this.Z = 1, this.X = this.Y = 0
+      told()
     }
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up)
   }
