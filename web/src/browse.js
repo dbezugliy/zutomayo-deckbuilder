@@ -49,5 +49,5 @@ export function browser({ pool = () => cards, empty, ...options }) {
 export const own = c => stepper(() => state.owned[c.id] || 0, by => {
   const n = (state.owned[c.id] || 0) + by; if (n < 0) return false
   if (n) state.owned[c.id] = n; else delete state.owned[c.id]
-  save(); return true
+  save(); dispatchEvent(new Event('owned')); return true
 }, undefined, c.name)

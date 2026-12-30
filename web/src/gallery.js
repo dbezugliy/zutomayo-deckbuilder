@@ -28,7 +28,7 @@ export function gallery(settings) {
   line.append(sum, h('div', { class: 'row' }, button([icon('plus', 18), 'Add cards'], () => quickAdd(draw), 'main small'), button('As a list', () => list(), 'small')))
   const say = () => { const kinds = Object.keys(state.owned).length; sum.textContent = `${total(state.owned)} cards, ${kinds} of ${cards.length} different. Use − to remove one.` }
   function draw() { el.classList.toggle('marking', mine); line.hidden = !mine; say(); grid.draw(); grid.tiles.forEach(t => t.querySelector('.own').draw()) }
-  el.addEventListener('click', () => { if (mine) { say(); grid.tiles.forEach(t => t.querySelector('.own').draw()) } })
+  addEventListener('owned', () => { say(); grid.tiles.forEach(t => t.querySelector('.own').draw()) })
   function list() {
     sheet('My cards as a list', close => [h('p', {}, 'Copy your cards as text to keep a backup, or paste a list to set them. Each line is a card number and a count, like 4-061 x2.'),
       h('div', { class: 'row end' }, button('Paste a list', () => { close(); askText('Paste your cards', '', 'Use this list', text => { const got = fromText(text, byId); if (!Object.keys(got).length) { toast('No card numbers found'); return false } state.owned = got; save(); draw(); toast(`${total(got)} cards set`) }, { many: true, hint: '1-001 x2\n4-061' }) }), button('Copy list', () => { copy(toText(state.owned, byId)); close(); toast('Copied') }, 'main'))])
