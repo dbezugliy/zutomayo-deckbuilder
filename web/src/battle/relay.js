@@ -1,7 +1,7 @@
-// Carries short messages between two phones that share a code, wherever they are. It uses free public MQTT relays,
-// several at once, so one being down does not matter. Anyone can listen to such a relay, so every message is
+// Carries short messages between two phones that share a code, wherever they are. It uses two free public MQTT
+// relays at once, run by different companies, so one being down does not matter. Anyone can listen to such a relay, so every message is
 // encrypted with a key made from the code, and even the channel's name says nothing.
-export const RELAYS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt']
+export const RELAYS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt']
 const ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ' // Nothing that looks alike.
 export const makeCode = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => ABC[b % 32]).join('')
 /** The code as typed, tidied up, or null when it cannot be one. */

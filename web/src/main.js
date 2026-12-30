@@ -21,7 +21,7 @@ const settings = () => sheet('Settings', close => [
   h('fieldset', {}, h('legend', {}, 'New Character in battle'), seg([[true, 'I choose'], [false, 'Official rule']], state.free, v => { state.free = v; save() }, 'New Character in battle'), h('p', { class: 'quiet small' }, 'I choose: swap it in, or send it to your Power Charger or Abyss. The CPU can do the same. Official rule: a new Character always swaps in.')),
   h('fieldset', {}, h('legend', {}, 'Sounds'), seg([[true, 'On'], [false, 'Off']], state.sound, v => { state.sound = v; save() }, 'Sounds')),
   h('fieldset', {}, h('legend', {}, 'Backup'), h('p', { class: 'quiet' }, 'Your decks, owned cards and pulls as text.'), h('div', { class: 'row' }, button('Copy backup', () => { copy(JSON.stringify(state)); toast('Backup copied') }), button('Restore', () => { close(); askText('Paste your backup', '', 'Replace everything', t => { try { restore(t) } catch { toast('That is not a backup'); return false } location.reload() }, { many: true }) }))),
-  h('p', { class: 'quiet small' }, 'A fan-made app. Cards and art © ZUTOMAYO. English names are the ones printed on the cards; English effects are an unofficial translation of the current official text.')),
+  h('p', { class: 'quiet small' }, 'A fan-made app that works offline; only a match against a friend uses the internet, with everything encrypted. Cards and art © ZUTOMAYO. English names are the ones printed on the cards; English effects are an unofficial translation of the current official text.')),
 ])
 const screens = [['decks', 'Decks', decks], ['cards', 'Gallery', gallery], ['battle', 'Battle', lobby], ['packs', 'Packs', packs], ['book', 'Rules', rules]].map(([id, label, make]) => ({ id, label, make }))
 const main = h('main'), nav = h('nav')

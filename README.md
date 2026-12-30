@@ -1,6 +1,6 @@
-# ZTMY Decks
+# ZTMY
 
-A deck builder for ZUTOMAYO CARD on Android: every card of sets 1 to 4 in English and 62 promo cards, deck building by hand or automatically from all cards or only your own, battles against a computer player on the official mat (flat or 3D), booster packs and boxes to open, and a searchable rulebook. Works offline; the app has no internet permission.
+A deck builder for ZUTOMAYO CARD on Android: every card of sets 1 to 4 in English and 62 promo cards, deck building by hand or automatically from all cards or only your own, battles against a computer player or a friend on the official mat (flat or 3D), booster packs and boxes to open, and a searchable rulebook. Works offline. Only a match against a friend goes online, and that is the only thing the internet permission is for.
 
 Fan-made. Cards and art © ZUTOMAYO.
 
@@ -21,6 +21,7 @@ Or without a computer: on GitHub, open Actions, Android release, Run workflow, a
 
 - `data/`: the official Japanese card data, English names (as printed), English effects, errata. After a change run `python3 tools/build_cards.py` and `python3 tools/build_skill.py`.
 - `web/src/battle/engine.js`: the rules of a match. It follows the official rules, with one house rule that Settings can turn off: a new Character may be sent away instead of swapped in (`g.free`). `conditions.js` reads the regular effects from their English text, `ai.js` is the computer player, `arena.js` the screen, `coin.js` the coin flip (the Chronos Medal, with its logo and words taken from photos of a real one).
+- `web/src/battle/net.js` and `relay.js`: playing a friend. Both phones run the same rules from the same shuffle and only send each other their choices, encrypted with the code, through free public MQTT relays (`RELAYS`). No server or account is needed. Those relays promise nothing, so several are used at once; the **Online check** workflow on GitHub plays real matches over each one and says which work. Raise `PROTO` when a change to the rules would make two versions disagree.
 - `web/src/foil.js`: the card shader. Every set has its own foils; `FOILS` lists them, matched to photos of real cards. `lean.js`: tilting the phone. `packs.js`: opening packs and boxes. `rulebook.js`: the rules, read from the skill's text. `browse.js`, `gallery.js`, `decks.js`, `viewer.js`: the rest.
 - `web/src/promos.json`: limited cards, for the gallery only. They never go into decks or matches.
 - `web/src/my-cards.json`: the cards the app starts with as owned.

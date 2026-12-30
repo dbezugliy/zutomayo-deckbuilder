@@ -59,7 +59,7 @@ export async function flipCoin(host, night, fast = () => false) {
   return new Promise(done => {
     const canvas = h('canvas', { 'aria-hidden': 'true' }), shadow = h('div', { class: 'coin-shadow' }), word = h('div', { class: 'coin-word', 'aria-live': 'polite' }, h('h2', {}, 'Night or day?'), h('p', {}, 'Flick the coin up. Logo is night, words are day.'))
     const el = h('div', { class: 'coin', role: 'button', tabindex: 0, 'aria-label': 'Flip the coin' }, shadow, canvas, word); host.append(el)
-    const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true }); let state = 'rest', t0 = 0, spins = 5, high = 2.1, time = 1.55, tilt = 0, lean = [0, 0], held = null, over = false
+    const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true }); let state = 'rest', hop = 0, hopAt = 0, t0 = 0, spins = 5, high = 2.1, time = 1.55, tilt = 0, lean = [0, 0], held = null, over = false
     const end = () => { if (over) return; over = true; el.classList.add('out'); setTimeout(() => { gl?.getExtension('WEBGL_lose_context')?.loseContext(); el.remove() }, 260); done() }
     const landed = () => { state = 'down'; sfx.coin(); buzz(45); sfx.good(); word.replaceChildren(h('h2', {}, night ? 'Night' : 'Day'), h('p', {}, night ? 'The logo is up, so you are the night side. Your effects go first while it is night.' : 'The words are up, so you are the day side. Your effects go first while it is day.')); word.classList.add('big'); setTimeout(end, fast() ? 1100 : 2300) }
     if (!gl) { el.onclick = () => state === 'rest' ? landed() : end(); return }
@@ -70,7 +70,7 @@ export async function flipCoin(host, night, fast = () => false) {
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, ink); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v)
     gl.uniform1i(u('uInk'), 0); gl.enable(gl.DEPTH_TEST)
 
-    const flip = (speed = 1, side = 0) => { if (state !== 'rest') return state === 'down' && end(); state = 'air'; t0 = performance.now(); spins = Math.round(4 + Math.min(4, speed * 2)); high = 1.5 + Math.min(1, speed * .5); time = still() ? .5 : (1.25 + Math.min(.55, speed * .25)) * (fast() ? .65 : 1); tilt = side; word.classList.add('gone'); sfx.ping(); buzz(25) }
+    const flip = (speed = 1, side = 0) => { if (state !== 'rest') return state === 'down' && end(); state = 'air'; t0 = performance.now(); spins = Math.round(4 + Math.min(4, speed * 2)); high = 1.5 + Math.min(1, speed * .5); time = still() ? .5 : (1.15 + Math.min(.45, speed * .25)) * (fast() ? .65 : 1); tilt = side; word.classList.add('gone'); sfx.ping(); buzz(25) }
     el.onpointerdown = e => { el.setPointerCapture(e.pointerId); held = [e.clientX, e.clientY, e.timeStamp] }
     el.onpointermove = e => { if (held && state === 'rest') lean = [(e.clientY - held[1]) * .006, (e.clientX - held[0]) * .008] }
     el.onpointerup = e => { if (!held) return; const up = held[1] - e.clientY, ms = Math.max(30, e.timeStamp - held[2]), tap = Math.hypot(e.clientX - held[0], up) < 10; const x = e.clientX - held[0]; held = null; if (up > 30) flip(up / ms, Math.max(-.5, Math.min(.5, x / 260))); else if (tap) flip(1); else lean = [0, 0] }
@@ -83,9 +83,15 @@ export async function flipCoin(host, night, fast = () => false) {
       if (state === 'rest') rot = [-.32 + Math.sin(s * 1.1) * .07 + now[0], Math.sin(s * .8) * .3 + now[1]]
       else {
         const k = Math.min(1, (t - t0) / 1000 / time)
-        if (state === 'air') { y = -.15 + 4 * high * k * (1 - k); rot = [-.32 + (base + spins * Math.PI * 2 + .32) * k + now[0] * (1 - k), now[1] * (1 - k) + tilt * Math.sin(k * Math.PI)]; roll = tilt * Math.sin(k * Math.PI) * .6; if (k === 1) { sit = t; landed() } }
+        if (state === 'air') { y = -.15 + 4 * high * k * (1 - k); rot = [-.32 + (base + spins * Math.PI * 2 + .32) * k + now[0] * (1 - k), now[1] * (1 - k) + tilt * Math.sin(k * Math.PI)]; roll = tilt * Math.sin(k * Math.PI) * .6; if (k === 1) { if (still()) { sit = t; landed() } else { state = 'bounce'; hop = 0; hopAt = t; sfx.clack(1); buzz(40) } } }
+        // Each time it hits the ground it comes up again, lower and lower, tumbling once more on the first bounce.
+        if (state === 'bounce') {
+          const HOPS = [.30, .115, .035, .009], long = q => time * 1000 * Math.sqrt(HOPS[q])
+          while (state === 'bounce' && t - hopAt >= long(hop)) { hopAt += long(hop); hop++; if (hop === HOPS.length) { state = 'down'; sit = t; landed() } else { sfx.clack(.75 / (hop + .4)); buzz(Math.max(8, 28 - hop * 9)) } }
+          if (state === 'bounce') { const j = (t - hopAt) / long(hop), arc = Math.sin(j * Math.PI), side = hop % 2 ? -1 : 1; y = -.15 + 4 * high * HOPS[hop] * j * (1 - j); rot = [base + (hop ? side * [0, .62, .3, .12][hop] * arc : Math.PI * 2 * j), side * [.5, .4, .2, .08][hop] * arc]; roll = side * [.28, .2, .1, .04][hop] * arc }
+        }
         // Rattling to a stop: the wobble gets smaller and faster.
-        if (state === 'down') { const d = (t - sit) / 1000, a = still() ? 0 : .34 * Math.exp(-d * 4.6), v = d * (16 + d * 16); y = -.15 + Math.abs(Math.sin(d * 11)) * .16 * Math.exp(-d * 6); rot = [base + Math.cos(v) * a - Math.min(1, d * 1.6) * .14 + Math.sin(d * 1.4) * .05, Math.sin(v) * a + Math.sin(d * 1.1) * .12] }
+        if (state === 'down') { const d = (t - sit) / 1000, a = still() ? 0 : .34 * Math.exp(-d * 4.6), v = d * (16 + d * 16); y = -.15; rot = [base + Math.cos(v) * a - Math.min(1, d * 1.6) * .14 + Math.sin(d * 1.4) * .05, Math.sin(v) * a + Math.sin(d * 1.1) * .12] }
       }
       const q = qmul(turn(0, 0, 1, roll), qmul(turn(0, 1, 0, rot[1]), turn(1, 0, 0, rot[0])))
       gl.viewport(0, 0, w, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform4fv(uQ, q); gl.uniform3f(uAt, tilt * (state === 'air' ? Math.sin(Math.min(1, (t - t0) / 1000 / time) * Math.PI) * .5 : 0), y, state === 'air' ? (y + .15) * .28 : 0); gl.uniform1f(uAspect, w / H); gl.drawArrays(gl.TRIANGLES, 0, data.length / 9)

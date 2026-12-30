@@ -13,8 +13,6 @@ async function match(relays) {
   try { await late(ready, 25000); const met = performance.now() - t0, [x, y] = await late(playOut(a, b), 60000); if (checksum(x) !== checksum(y) || log.flat().includes('split')) throw Error('the phones disagree'); return `met in ${met.toFixed(0)} ms, ${x.turn} turns in ${((performance.now() - t0 - met) / 1000).toFixed(1)} s, both agree` } finally { a.end(); b.end() }
 }
 const say = async (what, f) => { try { console.log(`${what}: ${await f()}`); return true } catch (e) { console.log(`${what}: FAILED, ${e.message}`); return false } }
-// Relays that are not in use yet, to see whether they would do.
-const OTHERS = ['wss://mqtt.eclipseprojects.io:443/mqtt', 'wss://test.mosquitto.org:8081/', 'wss://public.mqtthq.com:8084/mqtt', 'wss://broker-cn.emqx.io:8084/mqtt']
-for (const u of [...RELAYS, ...OTHERS]) { const h = new URL(u).host; await say(`${h} messages`, () => trip(u)); await say(`${h} match`, () => match([u])) }
+for (const u of RELAYS) { const h = new URL(u).host; await say(`${h} messages`, () => trip(u)); await say(`${h} match`, () => match([u])) }
 let good = 0; for (let k = 0; k < 3; k++) good += await say(`all together, match ${k + 1}`, () => match(RELAYS))
 await nap(600); process.exit(good === 3 ? 0 : 1)

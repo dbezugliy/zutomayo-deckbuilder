@@ -23,8 +23,8 @@ const BEAT = 4000, GONE = 14000
 export class Room {
   constructor(role, code, me, byId, on) {
     Object.assign(this, { role, me, byId, on, seat: role === 'host' ? 0 : 1, m: 0, foe: 'Friend', foeIds: null, foeId: null, up: false, ended: false }); this.fresh()
-    this.relay = new Relay(code, role, (o, id) => { if (!this.ended && o && typeof o === 'object') this.read(o, id) }, n => { if (this.ended) return; on('relays', n); this.pulse() })
-    this.beat = setInterval(() => { this.pulse(); if (this.up && Date.now() - this.last > GONE) { this.up = false; if (this.m) on('lost') } }, BEAT)
+    this.relay = new Relay(code, role, (o, id) => { if (!this.ended && o && typeof o === 'object') this.read(o, id) }, n => { if (this.ended) return; this.on('relays', n); this.pulse() })
+    this.beat = setInterval(() => { this.pulse(); if (this.up && Date.now() - this.last > GONE) { this.up = false; if (this.m) this.on('lost') } }, BEAT)
   }
   fresh() { this.sent = []; this.got = []; this.wait = []; this.sums = new Map(); this.again = [false, false]; this.gaveUp = false }
   tell(o) { if (!this.ended) this.relay.tell(o) }

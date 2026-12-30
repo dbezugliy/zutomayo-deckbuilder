@@ -49,4 +49,4 @@ jobs:
           bash ./gradlew assembleRelease --console=plain
           cp app/build/outputs/apk/release/app-release.apk "zutomayo-deckbuilder-$VERSION_NAME.apk"
       - name: Publish
-        run: gh release create "v$VERSION_NAME" zutomayo-deckbuilder-*.apk --target "$GITHUB_SHA" --title "ZTMY Decks $VERSION_NAME" --generate-notes
+        run: gh release create "v$VERSION_NAME" zutomayo-deckbuilder-*.apk --target "$GITHUB_SHA" --title "ZTMY $VERSION_NAME" --generate-notes

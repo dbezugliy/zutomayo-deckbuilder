@@ -101,7 +101,7 @@ class MainActivity : ComponentActivity() {
         }
 
         @JavascriptInterface fun copy(text: String) = runOnUiThread {
-            getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("ZTMY Decks", text))
+            getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("ZTMY", text))
         }
 
         /** Light icons on the night look, dark ones on the day look. */
