@@ -1,37 +1,45 @@
-// The game's Night/Day marker as a real coin: a sun on one side, a moon on the other, from the official starter deck.
+// The game's Chronos Medal, modelled on a real one: a purple poker chip with grey blocks that run over its edge,
+// a ring of dashes in a groove, and a raised satin centre. The logo and the words come from photos of it.
 import { h } from '../ui.js'
 import { image, still } from '../foil.js'
 import { sfx } from '../sound.js'
 import { buzz } from '../store.js'
 
 const VERT = `attribute vec3 p; attribute vec3 n; attribute vec2 t; attribute float s; uniform vec4 uQ; uniform vec3 uAt; uniform float uAspect;
-varying vec3 vN,vP,vT,vB; varying vec2 vUv; varying float vS;
+varying vec3 vN,vP,vX,vY,vO; varying vec2 vUv; varying float vS;
 vec3 q(vec3 v){return v+2.*cross(uQ.xyz,cross(uQ.xyz,v)+uQ.w*v);}
-void main(){vS=s;vUv=t;vN=q(n);vT=q(vec3(s>1.5?-1.:1.,0.,0.));vB=q(vec3(0.,1.,0.));vec3 w=q(p)+uAt;vP=w;float d=5.2;gl_Position=vec4(w.x*d*min(.7,.36/uAspect),w.y*d*min(.7*uAspect,.36),-w.z*.1*d,d-w.z);}`
-const FRAG = `precision highp float; uniform sampler2D uDay,uNight; varying vec3 vN,vP,vT,vB; varying vec2 vUv; varying float vS;
-float lum(vec2 u){vec3 c=vS<1.5?texture2D(uDay,u).rgb:texture2D(uNight,u).rgb;return dot(c,vec3(.3,.59,.11));}
-// A small photo studio to reflect: a wide lamp overhead, a strip to the side, a dark floor.
-vec3 room(vec3 r){float up=r.y*.5+.5;vec3 c=mix(vec3(.05,.05,.1),vec3(.42,.46,.6),smoothstep(.2,1.,up));
-  c+=vec3(1.5,1.42,1.25)*smoothstep(.16,.02,abs(r.y-.62))*smoothstep(1.,.2,abs(r.x));c+=vec3(.75,.85,1.25)*smoothstep(.13,.02,abs(r.x+.62));c+=vec3(1.1,.8,.6)*smoothstep(.1,.0,abs(r.x-.75))*.6;return c;}
+void main(){vS=s;vUv=t;vO=p;vN=q(n);vX=q(vec3(1.,0.,0.));vY=q(vec3(0.,1.,0.));vec3 w=q(p)+uAt;vP=w;float d=5.2;gl_Position=vec4(w.x*d*min(.7,.36/uAspect),w.y*d*min(.7*uAspect,.36),-w.z*.1*d,d-w.z);}`
+const FRAG = `#extension GL_OES_standard_derivatives : enable
+precision highp float; uniform sampler2D uInk; varying vec3 vN,vP,vX,vY,vO; varying vec2 vUv; varying float vS;
+const float LABEL=.69,GROOVE=.752;
+float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float grain(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1.,0.)),f.x),mix(h1(i+vec2(0.,1.)),h1(i+vec2(1.,1.)),f.x),f.y);}
+float wrap(float a,float n){float w=6.28318/n;return mod(a+w*.5,w)-w*.5;}
+// Lamps in a dim room, soft because plastic is not a mirror.
+vec3 lamps(vec3 r,float soft){return vec3(1.,.95,.86)*smoothstep(1.-soft,1.,dot(r,normalize(vec3(-.45,.8,.75))))+vec3(.55,.66,1.)*.6*smoothstep(1.-soft*1.3,1.,dot(r,normalize(vec3(.85,.1,.55))));}
 void main(){
-  vec3 N=normalize(vN),V=normalize(vec3(0.,0.,5.2)-vP); vec3 metal; float depth=1.;
-  if(vS<.5){ // The milled edge.
-    float g=sin(vUv.x*6.28318*96.);N=normalize(N+normalize(cross(N,normalize(vB+vec3(.001))))*g*.32);metal=mix(vec3(.95,.74,.38),vec3(.72,.74,.84),smoothstep(-.2,.2,vUv.y));depth=.72+.28*g;
-  }else{
-    vec2 c=vUv-.5;float r=length(c)*2.;float e=1.6/720.;
-    vec2 gr=vec2(lum(vUv+vec2(e,0.))-lum(vUv-vec2(e,0.)),lum(vUv+vec2(0.,e))-lum(vUv-vec2(0.,e)));
-    // A raised rim, then the struck design.
-    float rim=smoothstep(.925,.945,r)-smoothstep(.985,1.,r);float slope=(smoothstep(.915,.935,r)-smoothstep(.935,.955,r))*-1.1+smoothstep(.97,1.,r)*1.2;
-    vec2 o=normalize(c+1e-5);N=normalize(N+vT*(-gr.x*3.4+o.x*slope)+vB*(-gr.y*3.4+o.y*slope));
-    vec3 pr=vS<1.5?texture2D(uDay,vUv).rgb:texture2D(uNight,vUv).rgb;float l=lum(vUv);depth=mix((vS<1.5?smoothstep(.48,.76,l):smoothstep(.12,.72,l))*.7+.3,1.,rim);
-    metal=vS<1.5?mix(vec3(.50,.27,.07),vec3(1.,.79,.40),smoothstep(.56,.76,l)):mix(vec3(.17,.14,.34),vec3(.86,.88,.98),smoothstep(.25,.7,l));// The blue and violet parts of the print are enamel, set lower than the metal.
-    float en=smoothstep(.0,.05,pr.b-pr.r)*(1.-rim);metal=mix(metal,vS<1.5?vec3(.20,.52,.80):vec3(.24,.16,.55),en*.85);depth=mix(depth,vS<1.5?.62:.75,en);if(rim>.5)metal=vS<1.5?vec3(1.,.79,.42):vec3(.84,.86,.95);
+  vec3 N=normalize(vN),V=normalize(vec3(0.,0.,5.2)-vP); vec3 body=vec3(.165,.090,.43),grey=vec3(.50,.545,.555),c; float r=length(vO.xy),a=atan(vO.x,vO.y),gloss=.34,soft=.10,shade=1.;
+  float px=fwidth(r)*1.2+.0015, da=wrap(a,6.);
+  if(vS<.5)c=mix(grey,body,smoothstep(-.006,.006,abs(da)-.205));
+  else{
+    float k=pow(abs(da)*r/.205,4.)+pow((1.-r)/.17,4.);c=mix(grey,body,smoothstep(1.-px*9.,1.+px*9.,k));
+    vec2 o=normalize(vO.xy+1e-5);vec3 out3=vX*o.x+vY*o.y;
+    // Heights: the rim, a groove, and the raised centre. Only the slopes between them catch light.
+    float slope=smoothstep(.972,1.,r)*1.1-(smoothstep(GROOVE-.012,GROOVE,r)-smoothstep(GROOVE,GROOVE+.014,r))*.9+(smoothstep(LABEL-.022,LABEL-.006,r)-smoothstep(LABEL-.004,LABEL+.006,r))*1.1;
+    if(r<GROOVE){float w=wrap(a+.2618,12.);float dash=smoothstep(.166+px,.166-px,abs(w))*smoothstep(LABEL-px,LABEL+px,r)*smoothstep(GROOVE-.006+px,GROOVE-.006-px,r);c=mix(body*.9,grey,dash);shade=mix(.62,1.,smoothstep(LABEL,LABEL+.03,r));}
+    float lab=smoothstep(LABEL+px,LABEL-px,r);
+    if(lab>0.){
+      vec3 t=texture2D(uInk,(vUv-.5)/LABEL+.5).rgb;vec2 g=vUv*330.;float e=.9;vec2 gr=vec2(grain(g+vec2(e,0.))-grain(g-vec2(e,0.)),grain(g+vec2(0.,e))-grain(g-vec2(0.,e)));
+      vec3 l=vec3(.195,.098,.44);float white=vS<1.5?t.r:t.b,black=vS<1.5?t.g:0.;l=mix(l,vec3(.02,.015,.02),black);l=mix(l,vec3(.86,.88,.85),white);
+      c=mix(c,l,lab);shade=mix(shade,1.,lab);gloss=mix(gloss,.5,lab);soft=mix(soft,.30,lab);N=normalize(N+(vX*gr.x+vY*gr.y)*.11*lab*(1.-white*.6));
+    }
+    N=normalize(N+out3*slope);
   }
-  vec3 R=reflect(-V,N);vec3 L=normalize(vec3(-.5,1.1,1.6));float f=pow(1.-max(dot(N,V),0.),4.);
-  vec3 c=metal*(room(R)*.95+.34*max(dot(N,L),0.)+.16)*depth;c+=vec3(1.,.96,.88)*pow(max(dot(R,L),0.),70.)*1.1;c+=f*.25;
-  gl_FragColor=vec4(pow(c/(1.+c*.32)*1.18,vec3(.92)),1.);
+  vec3 L=normalize(vec3(-.45,.8,.95)),R=reflect(-V,N);float d=max(dot(N,L),0.),sky=.5+.5*N.y;
+  vec3 col=c*(.30+.22*sky+.85*d)*shade+lamps(R,soft)*gloss*shade*(.35+.65*d);col+=pow(1.-max(dot(N,V),0.),4.)*.16*vec3(.7,.75,1.);
+  gl_FragColor=vec4(pow(col/(1.+col*.18)*1.12,vec3(.4545*1.55)),1.);
 }`
-const T = .085, SEG = 96
+const T = .1, SEG = 96
 function mesh() {
   const v = [], add = (p, n, t, s) => v.push(...p, ...n, ...t, s)
   for (let i = 0; i < SEG; i++) {
@@ -45,22 +53,22 @@ function mesh() {
 const qmul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]]
 const turn = (x, y, z, a) => { const s = Math.sin(a / 2); return [x * s, y * s, z * s, Math.cos(a / 2)] }
 
-/** Shows the coin, waits for a flick, and lands it on night or day. */
+/** Shows the coin, waits for a flick, and lands it on night (the logo) or day (the words). */
 export async function flipCoin(host, night, fast = () => false) {
-  const [day, dark] = await Promise.all(['coin/day.webp', 'coin/night.webp'].map(image)).catch(() => []); if (!day) return
+  const ink = await image('coin/ink.webp').catch(() => null); if (!ink) return
   return new Promise(done => {
-    const canvas = h('canvas', { 'aria-hidden': 'true' }), shadow = h('div', { class: 'coin-shadow' }), word = h('div', { class: 'coin-word', 'aria-live': 'polite' }, h('h2', {}, 'Night or day?'), h('p', {}, 'Flick the coin up to flip it. The side that lands face up is yours.'))
+    const canvas = h('canvas', { 'aria-hidden': 'true' }), shadow = h('div', { class: 'coin-shadow' }), word = h('div', { class: 'coin-word', 'aria-live': 'polite' }, h('h2', {}, 'Night or day?'), h('p', {}, 'Flick the coin up. Logo is night, words are day.'))
     const el = h('div', { class: 'coin', role: 'button', tabindex: 0, 'aria-label': 'Flip the coin' }, shadow, canvas, word); host.append(el)
     const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true }); let state = 'rest', t0 = 0, spins = 5, high = 2.1, time = 1.55, tilt = 0, lean = [0, 0], held = null, over = false
     const end = () => { if (over) return; over = true; el.classList.add('out'); setTimeout(() => { gl?.getExtension('WEBGL_lose_context')?.loseContext(); el.remove() }, 260); done() }
-    const landed = () => { state = 'down'; sfx.coin(); buzz(45); sfx.good(); word.replaceChildren(h('h2', {}, night ? 'Night' : 'Day'), h('p', {}, night ? 'You are the night side. Your effects go first while it is night.' : 'You are the day side. Your effects go first while it is day.')); word.classList.add('big'); setTimeout(end, fast() ? 1100 : 2300) }
+    const landed = () => { state = 'down'; sfx.coin(); buzz(45); sfx.good(); word.replaceChildren(h('h2', {}, night ? 'Night' : 'Day'), h('p', {}, night ? 'The logo is up, so you are the night side. Your effects go first while it is night.' : 'The words are up, so you are the day side. Your effects go first while it is day.')); word.classList.add('big'); setTimeout(end, fast() ? 1100 : 2300) }
     if (!gl) { el.onclick = () => state === 'rest' ? landed() : end(); return }
-    const sh = (k, s) => { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); return o }
+    gl.getExtension('OES_standard_derivatives'); const sh = (k, s) => { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); return o }
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(p); gl.useProgram(p)
     const data = mesh(), u = n => gl.getUniformLocation(p, n), uQ = u('uQ'), uAt = u('uAt'), uAspect = u('uAspect'); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
     let off = 0; for (const [n, k] of [['p', 3], ['n', 3], ['t', 2], ['s', 1]]) { const a = gl.getAttribLocation(p, n); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, k, gl.FLOAT, false, 36, off); off += k * 4 }
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); [day, dark].forEach((img, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v) })
-    gl.uniform1i(u('uDay'), 0); gl.uniform1i(u('uNight'), 1); gl.enable(gl.DEPTH_TEST)
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, ink); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v)
+    gl.uniform1i(u('uInk'), 0); gl.enable(gl.DEPTH_TEST)
 
     const flip = (speed = 1, side = 0) => { if (state !== 'rest') return state === 'down' && end(); state = 'air'; t0 = performance.now(); spins = Math.round(4 + Math.min(4, speed * 2)); high = 1.5 + Math.min(1, speed * .5); time = still() ? .5 : (1.25 + Math.min(.55, speed * .25)) * (fast() ? .65 : 1); tilt = side; word.classList.add('gone'); sfx.ping(); buzz(25) }
     el.onpointerdown = e => { el.setPointerCapture(e.pointerId); held = [e.clientX, e.clientY, e.timeStamp] }
@@ -71,7 +79,7 @@ export async function flipCoin(host, night, fast = () => false) {
     const frame = t => {
       if (over) return; requestAnimationFrame(frame)
       const r = Math.min(devicePixelRatio || 1, 2.5), w = Math.round(canvas.clientWidth * r), H = Math.round(canvas.clientHeight * r); if (!w) return; if (canvas.width !== w || canvas.height !== H) { canvas.width = w; canvas.height = H }
-      now = now.map((v, i) => v + (lean[i] - v) * .18); const s = t / 1000, base = night ? Math.PI : 0; let y = -.15, rot, roll = 0
+      now = now.map((v, i) => v + (lean[i] - v) * .18); const s = t / 1000, base = night ? 0 : Math.PI; let y = -.15, rot, roll = 0
       if (state === 'rest') rot = [-.32 + Math.sin(s * 1.1) * .07 + now[0], Math.sin(s * .8) * .3 + now[1]]
       else {
         const k = Math.min(1, (t - t0) / 1000 / time)
