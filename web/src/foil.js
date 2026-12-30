@@ -247,6 +247,7 @@ export class FoilCard {
     this.vx = (this.vx + (goX - this.rx) * k) * dmp; this.vy = (this.vy + (goY - this.ry) * k) * dmp; this.rx += this.vx; this.ry += this.vy
     this.faceNow += (this.face - this.faceNow) * this.soft; this.flash *= .9
     for (const [a, b] of [['x', 'X'], ['y', 'Y'], ['z', 'Z']]) this[a] += (this[b] - this[a]) * (this.glide ?? .22)
+    this.onFrame?.()
     // Fit the card to the canvas by whichever side is tighter.
     const fit = Math.min(1, w / h / .7157) * this.size
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(this.prog)

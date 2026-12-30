@@ -197,21 +197,21 @@ function opening(set, done, inBox) {
   const RARE = ['SR', 'UR', 'SE'], SIZE = .74
   async function go() {
     let n = 0, busy = true
-    const make = () => { const f = new FoilCard({ size: SIZE, zoom: false, onDrag: (dx, dy, e) => pull(f, dx, dy, e), onPinch: () => { if (f !== foil) return; if (foil.Z <= 1.05) settle(); foil.glide = .45 }, onZoom: big => { stage.classList.toggle('zoomed', big); if (big) hint.classList.add('gone') } }); f.fixed = true; f.idle = false; f.glide = .16; f.el.setAttribute('aria-label', 'Card'); f.el.addEventListener('pointerup', () => drop(f)); f.el.addEventListener('pointercancel', () => drop(f)); return f }
+    const make = () => { const f = new FoilCard({ size: SIZE, zoom: false, onDrag: (dx, dy, e) => pull(f, dx, dy, e), onPinch: () => { if (f !== foil) return; if (foil.Z <= 1.05) settle(); foil.glide = .45 }, onZoom: big => { stage.classList.toggle('zoomed', big); if (big) hint.classList.add('gone') } }); f.fixed = true; f.idle = false; f.glide = .16; f.onFrame = () => { if (f === foil && !busy) peek.style.transform = `perspective(${sr.height * 2.3}px) rotateY(${f.ry}rad) rotateX(${-f.rx}rad)` }; f.el.setAttribute('aria-label', 'Card'); f.el.addEventListener('pointerup', () => drop(f)); f.el.addEventListener('pointercancel', () => drop(f)); return f }
     foil = make(); const peek = h('div', { class: 'peek' }), reveal = h('div', { class: 'reveal behind' }, peek, foil.el), sr = stage.getBoundingClientRect(), pr = wrap.getBoundingClientRect(); stage.insertBefore(reveal, holder)
     const cardH = sr.height * Math.min(1, sr.width / sr.height / .7157) * SIZE, cardW = cardH * .7157; Object.assign(peek.style, { width: `${cardW}px`, height: `${cardH}px` }); foil.el.style.zIndex = 11
     const tag = () => { const c = pulled[n]; label.replaceChildren(h('b', {}, c.name), h('span', { class: 'r' + c.rarity }, c.rarity), ...(fresh[n] ? [h('em', {}, 'New')] : []), iconButton('info', `What ${c.name} does`, () => explain(c))); label.classList.add('in') }
     /** Gets the next card ready, out of sight, and the borders of all that are left. */
     function lay() { const c = pulled[n + 1]; under.el.style.visibility = 'hidden'; under.level(); under.x = under.y = under.rz = under.rx = under.ry = 0; under.z = 1; under.ready = 0; if (c) under.show(c); peek.replaceChildren(...pulled.slice(n + 1).map((c, k) => h('img', { src: full(c.id), alt: '', style: `z-index:${9 - k}`, class: RARE.includes(c.rarity) ? 'rare' : '' }))) }
     let hx = 0, hy = 0, track = []
-    const settle = () => { hx = hy = 0; track = []; foil.glide = .2; foil.X = foil.Y = 0; foil.rz = 0; peek.classList.remove('on'); for (const i of peek.children) i.style.transform = '' }
+    const settle = () => { foil.tx = foil.ty = 0; hx = hy = 0; track = []; foil.glide = .2; foil.X = foil.Y = 0; foil.rz = 0; peek.classList.remove('on'); for (const i of peek.children) i.style.transform = '' }
     /** Finger speed over the last moments, in pixels per millisecond. */
     const pace = () => { const now = performance.now(), t = track.filter(q => now - q[2] < 90); if (t.length < 2) return 0; const a = t[0], b = t.at(-1); return Math.hypot(b[0] - a[0], b[1] - a[1]) / Math.max(8, b[2] - a[2]) }
     function pull(f, dx, dy) {
       if (busy || f !== foil) return; hx += dx; hy += dy; track.push([hx, hy, performance.now()]); if (!foil.fixed) return; hint.classList.add('gone')
       const d = Math.hypot(hx, hy) || 1, ux = hx / d, uy = hy / d; if (d > 46 && pace() > .75) return next([ux, uy])
       // Held back: however far a slow finger goes, the card gives only this much.
-      const give = 13 * Math.tanh(d / 70), u = 2 / sr.height; foil.glide = .5; foil.X = ux * give * u; foil.Y = -uy * give * u; foil.rz = -ux * give * .0011; peek.classList.add('on'); [...peek.children].forEach((i, k) => { i.style.transform = `translate(${-ux * give * (k * .48 - .1)}px,${-uy * give * (k * .48 - .1)}px)` })
+      const give = 13 * Math.tanh(d / 70), u = 2 / sr.height; foil.glide = .5; foil.X = ux * give * u; foil.Y = -uy * give * u; foil.rz = -ux * give * .0011; foil.ty = .5 * Math.tanh(hx / 150); foil.tx = .42 * Math.tanh(hy / 150); peek.classList.add('on'); [...peek.children].forEach((i, k) => { i.style.transform = `translate(${-ux * give * (k * .48 - .1)}px,${-uy * give * (k * .48 - .1)}px)` })
     }
     function drop(f) { if (f !== foil || busy) return; if (foil.Z > 1.05) { hx = hy = 0; track = []; return } const d = Math.hypot(hx, hy), fast = pace(); if (!foil.fixed) { const dir = [hx / (d || 1), hy / (d || 1)]; hx = hy = 0; track = []; if (d > 70 && fast > .7) leave(dir); return } d > 26 && fast > .42 ? next([hx / d, hy / d]) : settle() }
     async function next(dir = [-1, 0]) {
