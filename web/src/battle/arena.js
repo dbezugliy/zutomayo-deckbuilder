@@ -355,15 +355,16 @@ export function arena(match, done) {
       if (parts.length) { dialNow = chronos(e.from); await wait(380); for (const q of parts) { await count(q, dialNow); if (gone) return; await go(q.n); await wait(130) } dialNow.done(); sfx.good(); await wait(900); dialNow.close(); dialNow = null }
       await go(n); paint(); line(`Clock: ${sum ? `${sum} = ${n}, ` : ''}now ${spaceName(e.to)}`); if (was !== nightAt(e.to)) await say1(nightAt(e.to) ? 'Night falls' : 'Day breaks', '', 620, 'shout'); else await wait(150)
   }
-  /** The cards the other side just put down, large and with their text, before anything happens with them. */
+  /** The cards the other side just put down, large and with their text, before anything happens with them. They stay
+      until you tap; only a replay goes on by itself. */
   async function present(list) {
     if (!list.length || gone) return; const w = Math.min(el.clientWidth * (list.length > 1 ? .43 : .66), el.clientHeight * .47 / 1.397), b = el.getBoundingClientRect()
     const facts = c => [c.kind === 'Character' ? `Night ${c.night}, Day ${c.day}` : c.kind, `Cost ${c.cost ? '✦' + c.cost : 0}`, `Clock ${c.clock}`].join(' · ')
     const parts = list.map(i => { const c = card(i), img = h('img', { src: full(c.id), alt: c.name, style: `width:${w}px;height:${w * 1.397}px` }); return { i, img, box: h('div', { class: 'pr-card', style: `width:${w}px` }, img, h('div', { class: 'pr-text' }, h('b', {}, c.name), h('small', {}, facts(c)), h('p', {}, c.effect ? c.effect.replace('\n', ' ') : 'No effect.'))) } })
-    const box = h('div', { class: 'present' + (list.length > 1 ? ' pair' : ''), role: 'button', 'aria-label': 'Go on' }, h('h3', {}, `${foe} played`), h('div', { class: 'pr-row' }, parts.map(p => p.box))); el.append(box); sfx.slide(); buzz(10)
+    const box = h('div', { class: 'present' + (list.length > 1 ? ' pair' : ''), role: 'button', 'aria-label': 'Go on' }, h('h3', {}, `${foe} played`), h('div', { class: 'pr-row' }, parts.map(p => p.box)), watch ? '' : h('p', { class: 'pr-go' }, 'Tap to go on')); el.append(box); sfx.slide(); buzz(10)
     if (!still()) for (const p of parts) { const n = els.get(p.i.u), r = n && !live && n.getBoundingClientRect(), t = p.img.getBoundingClientRect(); if (r?.width) p.img.animate([{ transform: `translate(${r.left + r.width / 2 - t.left - t.width / 2}px,${r.top + r.height / 2 - t.top - t.height / 2}px) scale(${r.width / t.width})` }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.2,.85,.3,1.05)' }) }
     const ms = Math.min(6500, 1900 + list.reduce((n, i) => n + (card(i).effect || '').length, 0) * 26) * (fast ? .5 : slow ? 1.7 : 1)
-    await new Promise(r => { const t = state.pace === 'step' ? 0 : setTimeout(r, ms); box.onclick = () => { clearTimeout(t); r() } }); if (!box.isConnected) return
+    await new Promise(r => { const t = watch ? setTimeout(r, ms) : 0; box.onclick = () => { clearTimeout(t); r() } }); if (!box.isConnected) return
     box.style.pointerEvents = 'none'; if (!still()) await box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170 }).finished.catch(() => {}); box.remove()
   }
   const show = {
