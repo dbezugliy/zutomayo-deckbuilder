@@ -11,7 +11,7 @@ const known = { ...byId, ...Object.fromEntries(extra.map(c => [c.id, c])) }
 
 /** The colours of the logo and of the five sets' boxes. */
 export const COLOURS = [['purple', 'Logo purple', '#6a45c4'], ['magenta', 'Watchtower pink', '#d8307f'], ['cyan', 'Off Minor blue', '#2f93a8'], ['navy', 'Fantasy navy', '#3d4bb8'], ['lime', 'Duet lime', '#a5c52c']]
-const fresh = () => ({ v: 5, owned: { ...mine }, decks: [], packs: { opened: {}, pulls: {} }, theme: 'dark', colour: 'purple', tilt: true, free: false, name: '', rival: 'cpu', view: 'stone', pace: 'auto', sound: true, level: 1, match: null, replays: [] })
+const fresh = () => ({ v: 5, owned: { ...mine }, decks: [], packs: { opened: {}, pulls: {} }, theme: 'dark', colour: 'purple', tilt: true, free: false, name: '', rival: 'cpu', view: 'stone', pace: 'auto', tutor: false, sound: true, level: 1, match: null, replays: [] })
 /** Accepts any saved text, keeps what makes sense and drops cards that do not exist. */
 export function clean(raw) {
   const s = { ...fresh(), ...(raw && typeof raw === 'object' ? raw : {}) }

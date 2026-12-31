@@ -19,11 +19,11 @@ export function plan(H) {
 /** The concrete view: two halves that mirror each other at a dotted line. Both attacks and both 100s meet at the line,
     both names and both 0s are at the far ends. Your row of zones is theirs turned half round, as across a real table. */
 export function stonePlan(H) {
-  const band = H < 500 ? 62 : 88, k = Math.max(.55, Math.min(1.12, (H - band - 72) / 486)), box = (x, y, w) => ({ x, y, w, h: w * 1.397, rot: 0 }), z = 46 * k, c1 = 122 * k, c0 = 134 * k, zh = z * 1.397
-  const spare = Math.max(0, H - band - 72 - 486 * k) / 5, y1 = band + 10 + spare, y2 = y1 + zh + 17 + spare, line = y2 + c1 * 1.397 + 8, y3 = line + 8, y4 = y3 + c0 * 1.397 + 10 + spare
+  const band = H < 500 ? 58 : 74, k = Math.max(.55, Math.min(1.16, (H - band - 80) / 486)), box = (x, y, w) => ({ x, y, w, h: w * 1.397, rot: 0 }), z = 46 * k, c1 = 122 * k, c0 = 134 * k, zh = z * 1.397
+  const spare = Math.max(0, H - band - 80 - 486 * k) / 5, y1 = band + 10 + spare, y2 = y1 + zh + 17 + spare, line = y2 + c1 * 1.397 + 10, y3 = line + 10, y4 = y3 + c0 * 1.397 + 10 + spare
   const x = { pc: 8, a: 172 - z * 1.5 - 5, b: 172 - z / 2, c: 172 + z / 2 + 5, deck: WIDE - 8 - z, ab: WIDE - 8 - z * 2 - 18 }, at = [{ bz: box(WIDE / 2 - c0 / 2, y3, c0) }, { bz: box(WIDE / 2 - c1 / 2, y2, c1) }]
   for (const n in x) { at[0][n] = box(x[n], y4, z); at[1][n] = box(WIDE - x[n] - z, y1, z) }
-  const side = WIDE / 2 + c0 / 2 + 5; return { at, top: band, k, line, side, spread: Math.max(12, x.a - 8 - x.pc - z), hp: [{ x: 18, y: y3, w: 44, h: c0 * 1.397 }, { x: 18, y: y2, w: 44, h: c1 * 1.397 }], atk: [{ x: side, y: line + 9 }, { x: side, y: line - 67 }], name: [y3 + c0 * 1.397, y2] }
+  const side = WIDE / 2 + c0 / 2 + 5; return { at, top: band, k, line, side, spread: Math.max(12, x.a - 8 - x.pc - z), hp: [{ x: 18, y: y3 + 3, w: 44, h: c0 * 1.397 - 3 }, { x: 18, y: y2, w: 44, h: c1 * 1.397 - 3 }], atk: [{ x: side, y: line + 10 }, { x: side, y: line - 64 }], name: [y3 + c0 * 1.397, y2] }
 }
 
 /** The hours. The present one is large in the middle; those to come wait on the right and pass over to the left. */
@@ -63,7 +63,7 @@ export function hpBar(w) {
 
 /** HP on the concrete: a dot for every ten and the present value in a large circle. The 0 is at your far end of the table. */
 export function dotBar(w) {
-  const dots = Array.from({ length: 11 }, () => h('i')), big = h('b'), zero = h('span', { class: 'z' }, '0'), word = h('span', { class: 'w' }, 'HP'), el = h('div', { class: 'st-hp ' + (w ? 'them' : 'me') }, dots, big, zero, word); let h_ = 178, now = null
+  const dots = Array.from({ length: 11 }, () => h('i')), big = h('b'), zero = h('span', { class: 'z' }, '0'), el = h('div', { class: 'st-hp ' + (w ? 'them' : 'me') }, dots, big, zero); let h_ = 178, now = null
   const lay = () => {
     const cur = Math.max(0, Math.min(100, now ?? 100)), on = dots.map((d, i) => ({ d, v: i * 10, s: h_ < 150 ? 6 : 9 })).filter(q => q.v !== cur), all = [...on, { d: big, v: cur, s: 46 }].sort((a, b) => w ? a.v - b.v : b.v - a.v), gap = (h_ - all.reduce((n, q) => n + q.s, 0)) / (all.length - 1); let y = 0
     dots.forEach((d, i) => { d.hidden = i * 10 === cur; d.classList.toggle('off', i * 10 > cur) }); for (const q of all) { q.d.style.transform = `translate(-50%,-50%) translateY(${(y + q.s / 2).toFixed(1)}px)`; y += q.s + gap }
