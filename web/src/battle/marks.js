@@ -7,10 +7,10 @@ const FOUR = (v, u, k) => `M0 ${-v}L${k} ${-k}L${u} 0L${k} ${k}L0 ${v}L${-k} ${k
 const up = tri(0, -52, -85, 22)
 const HALF = [
   solid(`M0 -67A67 67 0 1 1 0 67A67 67 0 1 1 0 -67Z${FOUR(50, 48, 12)}${FOUR(31, 27, 7.5)}`),
-  solid('M0 -65A66.6 66.6 0 0 1 0 65A66.6 66.6 0 0 1 0 -65Z'),
-  // The half and the crescent are centred by their weight, not by their outline, or they look pushed to one side.
-  `<g transform="translate(-5.1 0)">${solid('M33.5 -67A67 67 0 0 0 33.5 67Z')}</g>`,
-  `<g transform="translate(11 0)">${solid('M44 -64A67 67 0 1 0 44 64A64 64 0 1 1 44 -64Z')}</g>`,
+  // Every phase is a part of the same full moon, radius 67, and stands where that moon would: its dark part stays empty.
+  `<g transform="translate(-14.6 0)">${solid('M0 -65A66.6 66.6 0 0 1 0 65A66.6 66.6 0 0 1 0 -65Z')}</g>`,
+  solid('M0 -67A67 67 0 0 0 0 67Z'),
+  solid('M21 -64A67 67 0 1 0 21 64A64 64 0 1 1 21 -64Z'),
   `<circle r="49" fill="none" stroke="currentColor" stroke-width="12" stroke-dasharray="9 6.394"/>`,
   disc(34) + turned(2, up),
   disc(38) + line(up) + line(tri(-53, 47, 11, 20)) + line(tri(53, 47, 11, 20)),
