@@ -58,6 +58,7 @@ export function lobby(settings) {
     const m = state.match, d = ready.find(d => d.id === chosen), friend = state.rival === 'friend', change_ = () => ready.length ? change(ready) : build()
     const name = h('input', { 'aria-label': 'Your name', placeholder: 'Your name', maxlength: 16, oninput: () => { state.name = name.value.trim(); save() } }); name.value = state.name
     const fight = () => { if (!d) return build(); if (!friend) start(d); else if (role === 'host') connect(d); else join(d) }
+    el.classList.toggle('arrive', !el.isConnected) // Only when the tab is opened, not after every tap on it.
     el.replaceChildren(...[
       h('div', { class: 'duel' }, h('div', { class: 'duel-in' },
         h('img', { class: 'duel-girl luna', src: 'battle/luna.webp', alt: '', draggable: false }), h('img', { class: 'duel-girl sun', src: 'battle/sun.webp', alt: '', draggable: false }),
