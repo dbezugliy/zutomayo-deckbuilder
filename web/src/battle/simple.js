@@ -8,12 +8,12 @@ import { markSvg } from './marks.js'
 export const WIDE = 390
 /** Where everything goes on a field 390 wide and as high as the screen allows. */
 export function plan(H) {
-  const top = H < 500 ? 78 : 92, k = Math.max(.58, Math.min(1.12, (H - top - 40) / 500)), box = (x, y, w) => ({ x, y, w, h: w * 1.397, rot: 0 }), mid = (x, y, w) => box(x - w / 2, y, w)
-  const spare = Math.max(0, H - top - 40 - 500 * k) / 4, z1 = 42 * k, z0 = 44 * k, c1 = 122 * k, c0 = 138 * k, pile = 38 * k
+  const top = H < 500 ? 78 : 92, k = Math.max(.58, Math.min(1.12, (H - top - 38) / 510)), box = (x, y, w) => ({ x, y, w, h: w * 1.397, rot: 0 }), mid = (x, y, w) => box(x - w / 2, y, w)
+  const spare = Math.max(0, H - top - 38 - 510 * k) / 3, z1 = 46 * k, z0 = 50 * k, c1 = 122 * k, c0 = 138 * k, pile = 38 * k
   const y1 = top + 2, y2 = y1 + z1 * 1.397 + 10 + spare, y3 = y2 + c1 * 1.397 + 12 * k + spare, y4 = y3 + c0 * 1.397 + 10 + spare, step1 = z1 + 8, step0 = z0 + 6
   const at = [
-    { a: mid(190 - step0, y4, z0), b: mid(190, y4, z0), c: mid(190 + step0, y4, z0), deck: mid(314, y4, z0), pc: box(8, y4, z0), bz: mid(195, y3, c0), ab: box(195 - c0 / 2 - pile - 18, y3 + c0 * 1.397 - pile * 1.397 - 8, pile) },
-    { a: mid(193 + step1, y1, z1), b: mid(193, y1, z1), c: mid(193 - step1, y1, z1), deck: mid(87, y1, z1), pc: box(WIDE - 26 - z1, y1, z1), bz: mid(195, y2, c1), ab: box(195 + c1 / 2 + 22, y2 + 16 * k, pile) },
+    { a: mid(190 - step0, y4, z0), b: mid(190, y4, z0), c: mid(190 + step0, y4, z0), deck: mid(313, y4, z0), pc: box(8, y4, z0), bz: mid(195, y3, c0), ab: box(195 - c0 / 2 - pile - 18, y3 + c0 * 1.397 - pile * 1.397 - 8, pile) },
+    { a: mid(197 + step1, y1, z1), b: mid(197, y1, z1), c: mid(197 - step1, y1, z1), deck: mid(80, y1, z1), pc: box(WIDE - 26 - z1, y1, z1), bz: mid(195, y2, c1), ab: box(195 + c1 / 2 + 22, y2 + 16 * k, pile) },
   ]
   // The HP rows. Yours starts below their Power Charger and ends at the hand, theirs starts at the arch.
   const a1 = y1 + 14, b1 = y4 - 56, a0 = y1 + z1 * 1.397 + 52, b0 = H - 36, w = 150 * Math.min(1, k + .1)

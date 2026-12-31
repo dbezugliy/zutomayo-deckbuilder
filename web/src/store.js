@@ -11,7 +11,7 @@ const known = { ...byId, ...Object.fromEntries(extra.map(c => [c.id, c])) }
 
 /** The colours of the logo and of the five sets' boxes. */
 export const COLOURS = [['purple', 'Logo purple', '#6a45c4'], ['magenta', 'Watchtower pink', '#d8307f'], ['cyan', 'Off Minor blue', '#2f93a8'], ['navy', 'Fantasy navy', '#3d4bb8'], ['lime', 'Duet lime', '#a5c52c']]
-const fresh = () => ({ v: 7, owned: { ...mine }, decks: [], packs: { opened: {}, pulls: {} }, theme: 'dark', colour: 'purple', tilt: true, free: false, name: '', rival: 'cpu', view: 'arch', pace: 'auto', tutor: false, sound: true, level: 1, match: null, replays: [] })
+const fresh = () => ({ v: 8, owned: { ...mine }, decks: [], packs: { opened: {}, pulls: {} }, theme: 'dark', colour: 'purple', tilt: true, free: false, name: '', rival: 'cpu', view: 'paper', pace: 'auto', tutor: false, sound: true, level: 1, match: null, replays: [] })
 /** Accepts any saved text, keeps what makes sense and drops cards that do not exist. */
 export function clean(raw) {
   const s = { ...fresh(), ...(raw && typeof raw === 'object' ? raw : {}) }
@@ -19,9 +19,10 @@ export function clean(raw) {
   // Version 1 followed the time of day unless told otherwise. Dark is the default now.
   if (raw && (raw.v || 1) < 2) { s.theme = raw.theme === 'day' ? 'light' : 'dark'; }
   if (raw && (raw.v || 1) < 4) s.free = false // The official rule became the default.
-  if (!['arch', 'paper', '2d', '3d', 'live'].includes(s.view)) s.view = 'arch' // Also for the views that are gone.
+  if (raw && (raw.v || 1) < 8 && s.view === 'arch') s.view = 'paper' // Paper theatre became the first view.
+  if (!['arch', 'paper', '2d', '3d', 'live'].includes(s.view)) s.view = 'paper' // Also for the views that are gone.
   if (!['slow', 'auto', 'fast', 'step'].includes(s.pace)) s.pace = 'auto'
-  s.v = 7; delete s.record // Wins and losses are not kept.
+  s.v = 8; delete s.record // Wins and losses are not kept.
   s.name = String(s.name || '').slice(0, 16)
   if (!COLOURS.some(c => c[0] === s.colour)) s.colour = 'purple'
   s.owned = counts(s.owned, known)
