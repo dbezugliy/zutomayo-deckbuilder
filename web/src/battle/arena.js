@@ -468,12 +468,12 @@ export function arena(match, done) {
   const giveUp = () => ask('Give up?', 'The match ends here.', 'Give up', () => { if (g.over !== null) return; room?.quit(); g = { ...g, over: 1, why: 'quit' }; match.rec = upToNow(match.rec, turnNow); turnNow = null; match.rec.end = 'You gave up here.'; clear(); place(); result() })
   /** The match menu: switches on top, things to look up as tiles, and the ways out at the bottom. */
   const menu = () => sheet('Match', shut => {
-    const then = f => () => { shut(); f() }, tile = (name_, label, f) => h('button', { class: 'tile', onclick: then(f) }, icon(name_, 27), h('span', {}, label)), wide = (label, f, kind = '') => h('button', { class: 'btn ' + kind, onclick: then(f) }, label)
+    const then = f => () => { shut(); f() }, tile = (name_, label, f) => h('button', { class: 'menu-tile', onclick: then(f) }, icon(name_, 27), h('span', {}, label)), wide = (label, f, kind = '') => h('button', { class: 'btn ' + kind, onclick: then(f) }, label)
     return h('div', { class: 'scroll match-menu' },
       watch ? '' : h('div', { class: 'toggles' },
         toggle('Visual pointers', 'Dims cards you can\'t pay for, and marks where you can play', state.pointers, on => { state.pointers = on; save(); place() }),
         toggle('Tutorial', 'Tips on what to do now', state.tutor, on => { state.tutor = on; save(); if (canPlay()) { if (up) tellFocus(); else showTip() } else if (!on && !nextStep) say.replaceChildren(); place() })),
-      h('div', { class: 'tiles' }, tile('log', 'Log book', logBook), tile('book', 'Rulebook', () => rulebook()), tile('help', 'How a turn works', help), watch ? '' : tile('film', 'Save a replay', keep_), room || watch ? '' : [tile('again', 'Restart match', () => fresh(false)), tile('shuffle', 'New CPU deck', () => fresh(true))]),
+      h('div', { class: 'menu-tiles' }, tile('log', 'Log book', logBook), tile('book', 'Rulebook', () => rulebook()), tile('help', 'How a turn works', help), watch ? '' : tile('film', 'Save a replay', keep_), room || watch ? '' : [tile('again', 'Restart match', () => fresh(false)), tile('shuffle', 'New CPU deck', () => fresh(true))]),
       h('div', { class: 'ways-out' }, watch ? wide('Stop watching', () => close()) : [room ? wide('Leave', () => ask('Leave this match?', `${foe} wins if you leave now.`, 'Leave', () => close())) : wide('Leave, continue later', () => close()), wide('Give up', giveUp, 'danger')]))
   })
   if (watch) g = clone(watch.start); else if (room) g = dealt(); else if (!g) { g = newMatch([match.mine.ids, match.cpu.ids], (Math.random() * 2 ** 31) | 0) }
