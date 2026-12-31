@@ -17,16 +17,16 @@ export function details(c) {
 }
 /** What a card does, on a panel over whatever is showing. */
 export const explain = c => sheet(c.name, () => h('div', { class: 'scroll explain' }, details(c).filter(Boolean).slice(1)))
-/** extra(card) may add a stepper for the deck being edited. */
-export function view(card, list = [card], extra) {
-  const foil = new FoilCard({ size: .9, onTap: () => el.classList.toggle('alone'), onFlip: () => { sfx.flip(); buzz(8) } })
+/** extra(card) may add a stepper for the deck being edited. quick: a look during a match, where a tap closes it again. */
+export function view(card, list = [card], extra, quick) {
+  const foil = new FoilCard({ size: .9, onTap: () => quick ? close() : el.classList.toggle('alone'), onFlip: () => { sfx.flip(); buzz(8) } })
   const info = h('div', { class: 'info' }), wash = h('div', { class: 'wash' }), acts = h('div', { class: 'acts' }); let i = Math.max(0, list.indexOf(card))
   const where = h('span', { class: 'quiet' }), prev = iconButton('back', 'Previous card', () => go(-1)), next = iconButton('next', 'Next card', () => go(1))
   const el = h('div', { class: 'viewer' }, wash, h('div', { class: 'stage' }, foil.el, iconButton('close', 'Close', () => close(), 'x')), h('div', { class: 'flick' }, prev, where, next), info)
   const go = by => { const n = i + by; if (n < 0 || n >= list.length) return; i = n; foil.level(); foil.ry = by * .9; foil.ready = 0; draw() }
   function draw() {
     const c = list[i]; foil.show(c); wash.style.backgroundImage = `url(${thumb(c.id)})`; where.textContent = list.length > 1 ? `${i + 1} of ${list.length}` : ''; prev.disabled = !i; next.disabled = i === list.length - 1
-    acts.replaceChildren(...[extra && h('label', {}, 'In this deck', extra(c)), h('label', {}, 'I own', own(c))].filter(Boolean)); info.replaceChildren(acts, ...details(c).filter(Boolean)); info.scrollTop = 0
+    acts.replaceChildren(...[extra && h('label', {}, 'In this deck', extra(c)), !quick && h('label', {}, 'I own', own(c))].filter(Boolean)); info.replaceChildren(acts, ...details(c).filter(Boolean)); info.scrollTop = 0
   }
   const keys = e => { if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1) }
   addEventListener('keydown', keys)

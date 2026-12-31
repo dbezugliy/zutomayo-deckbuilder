@@ -5,11 +5,13 @@ import mine from './my-cards.json' // The cards in the photos of 30 December 202
 export const cards = all
 export const promos = extra
 export const byId = Object.fromEntries(all.map(c => [c.id, c]))
+/** Enough of a look at a saved replay to keep it. */
+const valid = r => Number.isFinite(r?.at) && Array.isArray(r.rec?.turns) && r.rec.start?.p?.length === 2
 const known = { ...byId, ...Object.fromEntries(extra.map(c => [c.id, c])) }
 
 /** The colours of the logo and of the five sets' boxes. */
 export const COLOURS = [['purple', 'Logo purple', '#6a45c4'], ['magenta', 'Watchtower pink', '#d8307f'], ['cyan', 'Off Minor blue', '#2f93a8'], ['navy', 'Fantasy navy', '#3d4bb8'], ['lime', 'Duet lime', '#a5c52c']]
-const fresh = () => ({ v: 4, owned: { ...mine }, decks: [], packs: { opened: {}, pulls: {} }, theme: 'dark', colour: 'purple', tilt: true, free: false, name: '', rival: 'cpu', view: '2d', pace: 'auto', sound: true, level: 1, match: null })
+const fresh = () => ({ v: 4, owned: { ...mine }, decks: [], packs: { opened: {}, pulls: {} }, theme: 'dark', colour: 'purple', tilt: true, free: false, name: '', rival: 'cpu', view: '2d', pace: 'auto', sound: true, level: 1, match: null, replays: [] })
 /** Accepts any saved text, keeps what makes sense and drops cards that do not exist. */
 export function clean(raw) {
   const s = { ...fresh(), ...(raw && typeof raw === 'object' ? raw : {}) }
@@ -23,6 +25,7 @@ export function clean(raw) {
   s.name = String(s.name || '').slice(0, 16)
   if (!COLOURS.some(c => c[0] === s.colour)) s.colour = 'purple'
   s.owned = counts(s.owned, known)
+  s.replays = (Array.isArray(s.replays) ? s.replays : []).filter(valid).slice(0, 20)
   s.packs = { opened: s.packs?.opened || {}, pulls: counts(s.packs?.pulls) }
   s.decks = (Array.isArray(s.decks) ? s.decks : []).filter(d => d && d.id).map(d => ({ id: String(d.id), name: String(d.name || 'Deck'), pool: d.pool === 'mine' ? 'mine' : 'all', cover: byId[d.cover] ? d.cover : '', cards: counts(d.cards), edited: d.edited || 0 }))
   return s

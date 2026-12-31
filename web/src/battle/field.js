@@ -41,8 +41,8 @@ const SPOTS = [
 ]
 export class Field {
   /** host is the element to fill; centre() gives the middle of the free part of the screen, from 0 to 1. */
-  constructor(host, centre, tapped) {
-    Object.assign(this, { host, centre, tapped, cards: new Map(), jobs: new Set(), time: 0, pos: 0, sun: 1, yaw: 0, pitch: 0, YAW: 0, PITCH: 0, lean: [0, 0], look: 0, quake: 0, push: 0, rate: 1, side: 0 })
+  constructor(host, centre, tapped, loose = () => false, undo = () => {}) {
+    Object.assign(this, { host, centre, tapped, loose, undo, cards: new Map(), jobs: new Set(), time: 0, pos: 0, sun: 1, yaw: 0, pitch: 0, YAW: 0, PITCH: 0, lean: [0, 0], look: 0, quake: 0, push: 0, rate: 1, side: 0 })
     const r = this.r = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); r.outputColorSpace = T.LinearSRGBColorSpace; this.ratio = Math.min(devicePixelRatio || 1, 1.75); r.setPixelRatio(this.ratio); r.domElement.className = 'field'; host.prepend(r.domElement)
     this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(60, 1, .1, 500); this.load = new T.TextureLoader(); this.tex = new Map(); this.shared = { uTime: { value: 0 }, uSun: { value: 1 }, uPos: { value: 0 }, uBuild: { value: still() ? 1 : 0 } }
     this.back = this.picture('art/back.webp'); this.world(); this.sparks(); this.touch(); this.resize(); this.run = this.run.bind(this); this.last = performance.now(); this.frame = requestAnimationFrame(this.run)
@@ -163,10 +163,11 @@ export class Field {
   flash(color) { this.red ??= (() => { const d = document.createElement('div'); d.className = 'field-flash'; this.host.append(d); return d })(); this.red.style.background = `radial-gradient(circle,#0000 30%,#${new T.Color(color).getHexString()})`; this.red.animate([{ opacity: 0 }, { opacity: .85, offset: .15 }, { opacity: 0 }], { duration: 620 }) }
 
   touch() {
-    const el = this.r.domElement; let from = null
-    el.addEventListener('pointerdown', e => { from = [e.clientX, e.clientY, this.YAW, this.PITCH, false]; try { el.setPointerCapture(e.pointerId) } catch {} })
-    el.addEventListener('pointermove', e => { if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (Math.hypot(dx, dy) > 9) from[4] = true; if (from[4]) { this.YAW = clamp(from[2] + dx * .0042, -1.1, 1.1); this.PITCH = clamp(from[3] + dy * .0035, -.35, .75) } })
-    const up = e => { if (!from) return; const f = from; from = null; if (!f[4] && e.type === 'pointerup') { const b = el.getBoundingClientRect(), r = new T.Raycaster(); r.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), this.cam); const hit = r.intersectObjects([...this.cards.values()].map(c => c.g))[0]; this.tapped(hit?.object.userData.c || null) } this.homeT = performance.now() }
+    const el = this.r.domElement; let from = null, grab = null
+    const under = e => { const b = el.getBoundingClientRect(), r = new T.Raycaster(); r.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), this.cam); return r.intersectObjects([...this.cards.values()].map(c => c.g))[0]?.object.userData.c || null }
+    el.addEventListener('pointerdown', e => { from = [e.clientX, e.clientY, this.YAW, this.PITCH, false]; grab = under(e); if (grab && !this.loose(grab)) grab = null; try { el.setPointerCapture(e.pointerId) } catch {} })
+    el.addEventListener('pointermove', e => { if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (Math.hypot(dx, dy) > 9) from[4] = true; if (from[4] && grab) { grab.dy = Math.max(-1.6, Math.min(0, -dy * .012)); return } if (from[4]) { this.YAW = clamp(from[2] + dx * .0042, -1.1, 1.1); this.PITCH = clamp(from[3] + dy * .0035, -.35, .75) } })
+    const up = e => { if (!from) return; const f = from, g = grab; from = grab = null; if (g && f[4]) { g.dy = 0; if (e.type === 'pointerup' && e.clientY - f[1] > 45) this.undo(g); return } if (!f[4] && e.type === 'pointerup') this.tapped(under(e)); this.homeT = performance.now() }
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); this.held = () => !!from
   }
   resize() {
@@ -174,6 +175,8 @@ export class Field {
     // The eye level sits in the middle of the free part of the screen, above the hand.
     c.fov = clamp(2 * Math.atan(Math.tan(.36) * h / w) * 57.3, 45, 78); c.aspect = w / h; c.setViewOffset(w, h, 0, (.5 - y) * h, w, h); c.updateProjectionMatrix()
   }
+  /** Where a card is on the glass, if it stands on the field. */
+  where(u) { const c = this.cards.get(u); if (!c) return null; const v = new T.Vector3(c.x, c.y, c.z).project(this.cam); return [Math.max(40, Math.min(this.w - 40, (v.x + 1) / 2 * this.w)), (1 - v.y) / 2 * this.h] }
   /** Where a card's top is on the glass, for the numbers over it. */
   spot(w) { const c = this.at(w, 'bz'), v = new T.Vector3(c ? c.x + c.dx : SPOTS[w].bz[0], (c ? c.y : SPOTS[w].bz[1]) + SPOTS[w].bz[3] * .78, c ? c.z + c.dz : SPOTS[w].bz[2]).project(this.cam); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h] }
 

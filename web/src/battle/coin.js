@@ -1,5 +1,6 @@
 // The game's Chronos Medal, modelled on a real one: a purple poker chip with grey blocks that run over its edge,
-// a ring of dashes in a groove, and a raised satin centre. The logo and the words come from photos of it.
+// a ring of dashes in a groove, and a raised centre. The logo and the words come from photos of it. It looks a little
+// used: tools/build_coin_wear.py bakes a normal map (scratches, pits, knocks) and masks for shine, rubbing and dirt.
 import { h } from '../ui.js'
 import { image, still } from '../foil.js'
 import { sfx } from '../sound.js'
@@ -10,7 +11,7 @@ varying vec3 vN,vP,vX,vY,vO; varying vec2 vUv; varying float vS;
 vec3 q(vec3 v){return v+2.*cross(uQ.xyz,cross(uQ.xyz,v)+uQ.w*v);}
 void main(){vS=s;vUv=t;vO=p;vN=q(n);vX=q(vec3(1.,0.,0.));vY=q(vec3(0.,1.,0.));vec3 w=q(p)+uAt;vP=w;float d=5.2;gl_Position=vec4(w.x*d*min(.7,.36/uAspect),w.y*d*min(.7*uAspect,.36),-w.z*.1*d,d-w.z);}`
 const FRAG = `#extension GL_OES_standard_derivatives : enable
-precision highp float; uniform sampler2D uInk; varying vec3 vN,vP,vX,vY,vO; varying vec2 vUv; varying float vS;
+precision highp float; uniform sampler2D uInk,uWearN,uWearC; varying vec3 vN,vP,vX,vY,vO; varying vec2 vUv; varying float vS;
 const float LABEL=.69,GROOVE=.752;
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float grain(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1.,0.)),f.x),mix(h1(i+vec2(0.,1.)),h1(i+vec2(1.,1.)),f.x),f.y);}
@@ -20,6 +21,9 @@ vec3 lamps(vec3 r,float soft){return vec3(1.,.95,.86)*smoothstep(1.-soft,1.,dot(
 void main(){
   vec3 N=normalize(vN),V=normalize(vec3(0.,0.,5.2)-vP); vec3 body=vec3(.165,.090,.43),grey=vec3(.50,.545,.555),c; float r=length(vO.xy),a=atan(vO.x,vO.y),gloss=.34,soft=.10,shade=1.;
   float px=fwidth(r)*1.2+.0015, da=wrap(a,6.);
+  // The two sides share the maps, turned so that they don't show the same scratches.
+  float back=step(1.5,vS);vec2 m=back>.5?vec2(vO.x*-.737-vO.y*.676,vO.x*.676-vO.y*.737):vO.xy;vec2 wuv=vS<.5?vec2(a*.477,.30+vUv.y*.05):m*.5+.5;
+  vec3 wn=texture2D(uWearN,wuv).rgb,wc=texture2D(uWearC,wuv).rgb;vec2 slope2=(wn.rg-.5)/1.35;if(back>.5)slope2=vec2(slope2.x*-.737+slope2.y*.676,slope2.x*-.676-slope2.y*.737);if(vS<.5)wc=vec3(smoothstep(.62,1.,abs(vUv.y))*.55+wc.r*.5,wc.g*.4,0.);
   if(vS<.5)c=mix(grey,body,smoothstep(-.006,.006,abs(da)-.205));
   else{
     float k=pow(abs(da)*r/.205,4.)+pow((1.-r)/.17,4.);c=mix(grey,body,smoothstep(1.-px*9.,1.+px*9.,k));
@@ -30,11 +34,15 @@ void main(){
     float lab=smoothstep(LABEL+px,LABEL-px,r);
     if(lab>0.){
       vec3 t=texture2D(uInk,(vUv-.5)/LABEL+.5).rgb;vec2 g=vUv*330.;float e=.9;vec2 gr=vec2(grain(g+vec2(e,0.))-grain(g-vec2(e,0.)),grain(g+vec2(0.,e))-grain(g-vec2(0.,e)));
-      vec3 l=vec3(.195,.098,.44);float white=vS<1.5?t.r:t.b,black=vS<1.5?t.g:0.;l=mix(l,vec3(.02,.015,.02),black);l=mix(l,vec3(.86,.88,.85),white);
-      c=mix(c,l,lab);shade=mix(shade,1.,lab);gloss=mix(gloss,.5,lab);soft=mix(soft,.30,lab);N=normalize(N+(vX*gr.x+vY*gr.y)*.11*lab*(1.-white*.6));
+      vec3 l=vec3(.195,.098,.44);float keep=1.-wc.b*.72,white=(vS<1.5?t.r:t.b)*keep,black=(vS<1.5?t.g:0.)*keep;l=mix(l,vec3(.02,.015,.02),black);l=mix(l,vec3(.86,.88,.85),white);
+      c=mix(c,l,lab);shade=mix(shade,1.,lab);gloss=mix(gloss,.42,lab);soft=mix(soft,.34,lab);N=normalize(N+(vX*gr.x+vY*gr.y)*.07*lab*(1.-white*.6));
     }
     N=normalize(N+out3*slope);
   }
+  vec3 tx=vS<.5?normalize(cross(vN,cross(vX,vY))):vX,ty=vS<.5?normalize(cross(vX,vY)):vY;N=normalize(N+(tx*slope2.x+ty*slope2.y)*1.5);
+  c=mix(c,c*vec3(.42,.38,.40),wc.g*.62);c=mix(c,mix(c*1.25,vec3(.60,.56,.72),.55),wc.r*.62);c*=.86+.26*(1.-wn.b);
+  // Rough places spread the light out and dull it; rubbed places are a bit smoother.
+  soft*=.55+1.35*wn.b;gloss*=1.55-1.45*wn.b;
   vec3 L=normalize(vec3(-.45,.8,.95)),R=reflect(-V,N);float d=max(dot(N,L),0.),sky=.5+.5*N.y;
   vec3 col=c*(.30+.22*sky+.85*d)*shade+lamps(R,soft)*gloss*shade*(.35+.65*d);col+=pow(1.-max(dot(N,V),0.),4.)*.16*vec3(.7,.75,1.);
   gl_FragColor=vec4(pow(col/(1.+col*.18)*1.12,vec3(.4545*1.55)),1.);
@@ -55,7 +63,7 @@ const turn = (x, y, z, a) => { const s = Math.sin(a / 2); return [x * s, y * s, 
 
 /** Shows the coin, waits for a flick, and lands it on night (the logo) or day (the words). */
 export async function flipCoin(host, night, fast = () => false) {
-  const ink = await image('coin/ink.webp').catch(() => null); if (!ink) return
+  const [ink, wearN, wearC] = await Promise.all(['ink', 'wear-n', 'wear-c'].map(n => image(`coin/${n}.webp`))).catch(() => []); if (!ink) return
   return new Promise(done => {
     const canvas = h('canvas', { 'aria-hidden': 'true' }), shadow = h('div', { class: 'coin-shadow' }), word = h('div', { class: 'coin-word', 'aria-live': 'polite' }, h('h2', {}, 'Night or day?'), h('p', {}, 'Flick the coin up. Logo is night, words are day.'))
     const el = h('div', { class: 'coin', role: 'button', tabindex: 0, 'aria-label': 'Flip the coin' }, shadow, canvas, word); host.append(el)
@@ -68,6 +76,7 @@ export async function flipCoin(host, night, fast = () => false) {
     const data = mesh(), u = n => gl.getUniformLocation(p, n), uQ = u('uQ'), uAt = u('uAt'), uAspect = u('uAspect'); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
     let off = 0; for (const [n, k] of [['p', 3], ['n', 3], ['t', 2], ['s', 1]]) { const a = gl.getAttribLocation(p, n); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, k, gl.FLOAT, false, 36, off); off += k * 4 }
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, ink); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v)
+    for (const [k, i, n] of [[1, wearN, 'uWearN'], [2, wearC, 'uWearC']]) { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, i); gl.generateMipmap(gl.TEXTURE_2D); for (const [a, v] of [[gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, a, v); gl.uniform1i(u(n), k) }
     gl.uniform1i(u('uInk'), 0); gl.enable(gl.DEPTH_TEST)
 
     const flip = (speed = 1, side = 0) => { if (state !== 'rest') return state === 'down' && end(); state = 'air'; t0 = performance.now(); spins = Math.round(4 + Math.min(4, speed * 2)); high = 1.5 + Math.min(1, speed * .5); time = still() ? .5 : (1.15 + Math.min(.45, speed * .25)) * (fast() ? .65 : 1); tilt = side; word.classList.add('gone'); sfx.ping(); buzz(25) }

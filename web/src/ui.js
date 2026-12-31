@@ -43,10 +43,10 @@ export function sheet(title, fill, onclose) {
   body.append(h('header', {}, h('h2', {}, title), iconButton('close', 'Close', () => close())), ...[fill(close)].flat()); return close
 }
 export const ask = (title, text, yes, act) => sheet(title, close => [h('p', {}, text), h('div', { class: 'row end' }, button('Cancel', () => close()), button(yes, () => { close(); act() }, 'danger'))])
-export function askText(title, value, yes, act, { many, hint } = {}) {
+export function askText(title, value, yes, act, { many, hint, empty } = {}) {
   sheet(title, close => {
     const f = h(many ? 'textarea' : 'input', { 'aria-label': title, rows: 7, placeholder: hint, maxlength: many ? undefined : 40 }); f.value = value
-    const go = () => { if (f.value.trim() && act(f.value.trim()) !== false) close() }
+    const go = () => { if ((empty || f.value.trim()) && act(f.value.trim()) !== false) close() }
     if (!many) f.onkeydown = e => e.key === 'Enter' && go()
     setTimeout(() => { f.focus(); f.select() }, 60); return [f, h('div', { class: 'row end' }, button('Cancel', () => close()), button(yes, go, 'main'))]
   })

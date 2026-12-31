@@ -4,15 +4,24 @@
 // the real cards (see FOILS). Two were never found in a photo: the URs of set 2 and the secret cards of sets 1 to 3.
 import { state } from './store.js'
 import { leaner } from './lean.js'
-const VERT = `attribute vec2 p; uniform vec2 uView; uniform vec3 uRot; uniform vec3 uPose; varying vec2 vUv; varying vec3 vPos;
+const VERT = `attribute vec2 p; uniform vec2 uView; uniform vec3 uRot; uniform vec3 uPose; uniform float uLift; varying vec2 vUv; varying vec3 vPos;
 varying mat3 vR;
 void main(){
   float cx=cos(uRot.x),sx=sin(uRot.x),cy=cos(uRot.y),sy=sin(uRot.y),cz=cos(uRot.z),sz=sin(uRot.z);
   mat3 X=mat3(1.,0.,0., 0.,cx,sx, 0.,-sx,cx), Y=mat3(cy,0.,-sy, 0.,1.,0., sy,0.,cy), Z=mat3(cz,sz,0., -sz,cz,0., 0.,0.,1.);
   vR=Y*X*Z; vUv=p*.5+.5;
-  vec3 w=vR*vec3(p*vec2(.7157,1.),0.)*uPose.z+vec3(uPose.xy,0.);
+  vec3 w=vR*vec3(p*vec2(.7157,1.),uLift)*uPose.z+vec3(uPose.xy,0.);
   vPos=w; float d=4.6; gl_Position=vec4(w.xy*uView*d,-w.z*.1*d,d-w.z);
 }`
+// The card's edge: a thin band around it, layered like real card stock, pale outside with a dark core.
+const DEEP = .0125, EDGE_V = `attribute vec4 e; attribute float s; uniform vec2 uView; uniform vec3 uRot,uPose; varying vec3 vN; varying float vS;
+void main(){
+  float cx=cos(uRot.x),sx=sin(uRot.x),cy=cos(uRot.y),sy=sin(uRot.y),cz=cos(uRot.z),sz=sin(uRot.z);
+  mat3 R=mat3(cy,0.,-sy, 0.,1.,0., sy,0.,cy)*mat3(1.,0.,0., 0.,cx,sx, 0.,-sx,cx)*mat3(cz,sz,0., -sz,cz,0., 0.,0.,1.);
+  vec3 w=R*vec3(e.xy,s*${DEEP.toFixed(4)})*uPose.z+vec3(uPose.xy,0.); vN=R*vec3(e.zw,0.); vS=s; float d=4.6; gl_Position=vec4(w.xy*uView*d,-w.z*.1*d,d-w.z);
+}`, EDGE_F = `precision highp float; varying vec3 vN; varying float vS; uniform float uReady;
+void main(){vec3 c=mix(vec3(.30,.30,.34),vec3(.90,.885,.85),smoothstep(.16,.42,abs(vS)));float l=.52+.55*max(dot(normalize(vN),normalize(vec3(-.45,.75,.6))),0.);gl_FragColor=vec4(c*l,1.)*uReady;}`
+const OUTLINE = (() => { const v = [], q = [], r = .0675, x = .7157 - r, y = 1 - r; for (const [cx, cy, a0] of [[x, y, 0], [-x, y, 1], [-x, -y, 2], [x, -y, 3]]) for (let k = 0; k <= 6; k++) { const a = (a0 + k / 6) * Math.PI / 2; q.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r, Math.cos(a), Math.sin(a)]) } for (const p of [...q, q[0]]) v.push(...p, 1, ...p, -1); return new Float32Array(v) })()
 const FRAG = `precision highp float;
 uniform sampler2D uArt,uBack; uniform float uTime,uFlash,uReady,uGlare; uniform vec3 uGlow; varying vec2 vUv; varying vec3 vPos; varying mat3 vR;
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -179,8 +188,9 @@ export class FoilCard {
   }
   setup() {
     const gl = this.gl; this.progs.clear(); this.use(this.kind)
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
+    this.quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+    { const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o }, p = gl.createProgram(), b = gl.createBuffer(); gl.attachShader(p, sh(gl.VERTEX_SHADER, EDGE_V)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, EDGE_F)); gl.bindAttribLocation(p, 0, 'e'); gl.bindAttribLocation(p, 1, 's'); gl.linkProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, OUTLINE, gl.STATIC_DRAW); this.rim = { p, b, u: Object.fromEntries(['uView', 'uRot', 'uPose', 'uReady'].map(n => [n, gl.getUniformLocation(p, n)])) }; gl.cullFace(gl.BACK) }
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); this.art = gl.createTexture(); const b = gl.createTexture(); image(BACK).then(i => { if (!this.dead && !this.lost) this.tex(b, i, 1) })
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
   }
@@ -190,7 +200,7 @@ export class FoilCard {
     if (!this.progs.has(key)) {
       const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) throw Error(gl.getShaderInfoLog(o)); return o }
       const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `#define KIND ${kind}\n#define RELIEF ${relief.toFixed(2)}\n` + FRAG)); gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); gl.useProgram(p)
-      const u = Object.fromEntries(['uView', 'uRot', 'uPose', 'uArt', 'uBack', 'uTime', 'uFlash', 'uReady', 'uGlow', 'uGlare'].map(n => [n, gl.getUniformLocation(p, n)])); gl.uniform1i(u.uArt, 0); gl.uniform1i(u.uBack, 1); this.progs.set(key, { p, u })
+      const u = Object.fromEntries(['uView', 'uRot', 'uPose', 'uArt', 'uBack', 'uTime', 'uFlash', 'uReady', 'uGlow', 'uGlare', 'uLift'].map(n => [n, gl.getUniformLocation(p, n)])); gl.uniform1i(u.uArt, 0); gl.uniform1i(u.uBack, 1); this.progs.set(key, { p, u })
     }
     const { p, u } = this.progs.get(key); this.prog = p; this.u = u; gl.useProgram(p)
   }
@@ -255,8 +265,12 @@ export class FoilCard {
     this.onFrame?.()
     // Fit the card to the canvas by whichever side is tighter.
     const fit = Math.min(1, w / h / .7157) * this.size
-    gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(this.prog)
-    gl.uniform2f(this.u.uView, h / w, 1); gl.uniform3f(this.u.uRot, this.rx * Math.cos(this.faceNow), this.ry + this.faceNow, this.rz); gl.uniform3f(this.u.uPose, this.x, this.y, fit * this.z)
+    gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT)
+    const a = this.rx * Math.cos(this.faceNow), b = this.ry + this.faceNow, big = fit * this.z, pose = u => { gl.uniform2f(u.uView, h / w, 1); gl.uniform3f(u.uRot, a, b, this.rz); gl.uniform3f(u.uPose, this.x, this.y, big) }
+    // The edge first; the side that faces you lies on top of it.
+    const e = this.rim; gl.useProgram(e.p); pose(e.u); gl.uniform1f(e.u.uReady, this.ready); gl.bindBuffer(gl.ARRAY_BUFFER, e.b); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 20, 16); gl.enable(gl.CULL_FACE); gl.drawArrays(gl.TRIANGLE_STRIP, 0, OUTLINE.length / 5); gl.disable(gl.CULL_FACE)
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); gl.disableVertexAttribArray(1); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.useProgram(this.prog); pose(this.u)
+    const seen = Math.sin(b) * Math.cos(a) * -this.x + Math.sin(a) * this.y + Math.cos(a) * Math.cos(b) * 4.6; gl.uniform1f(this.u.uLift, seen >= 0 ? DEEP : -DEEP)
     gl.uniform1f(this.u.uTime, s); gl.uniform1f(this.u.uFlash, this.flash); gl.uniform1f(this.u.uGlare, Math.max(0, Math.min(1, (t - this.glare) / 520))); gl.uniform1f(this.u.uReady, this.ready); gl.uniform3fv(this.u.uGlow, this.glow)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
   }

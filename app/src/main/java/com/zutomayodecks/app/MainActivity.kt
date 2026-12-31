@@ -3,6 +3,7 @@ package com.zutomayodecks.app
 import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.graphics.Color
 import android.os.Bundle
@@ -102,6 +103,11 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface fun copy(text: String) = runOnUiThread {
             getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("ZTMY", text))
+        }
+
+        /** Offers a text, such as a replay, to other apps. */
+        @JavascriptInterface fun share(text: String) = runOnUiThread {
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
         }
 
         /** Light icons on the night look, dark ones on the day look. */

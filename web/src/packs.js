@@ -14,14 +14,13 @@ const face = n => [h('img', { class: 'pack-img', src: front(n), alt: '', draggab
 const pack = n => h('div', { class: 'pack', 'data-set': n }, h('div', { class: 'pack-glow' }), h('div', { class: 'pack-body' }, face(n)), h('div', { class: 'pack-flap', hidden: true }, face(n)), h('div', { class: 'pack-edge' }))
 export function packs(settings) {
   const el = h('section', { class: 'tab packs' }); let at = 4
-  const got = n => cards.filter(c => c.set === n && state.packs.pulls[c.id]).length
   const row = h('div', { class: 'pack-row' }, SETS.map(s => h('button', { class: 'pack-pick', 'aria-label': `Open ${s.name}`, onclick: () => at === s.n ? opening(s.n, draw) : to(s.n) }, pack(s.n))), h('button', { class: 'pack-pick', 'aria-label': NEXT.name, onclick: () => to(NEXT.n) }, pack(NEXT.n)))
   const words = h('div', { class: 'pack-info' }), to = n => row.children[n - 1].scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })
   function draw() {
     ;[...row.children].forEach((c, i) => c.classList.toggle('on', i + 1 === at))
-    if (at === NEXT.n) return words.replaceChildren(h('h2', {}, NEXT.name), h('p', {}, `Set ${NEXT.n}`), h('p', { class: 'quiet' }, `Comes out on ${NEXT.when}`), h('div', { class: 'pack-acts' }, h('button', { class: 'btn big', disabled: true }, 'Not out yet')))
-    const s = SETS[at - 1], all = cards.filter(c => c.set === at).length, n = state.packs.opened[at] || 0
-    words.replaceChildren(h('h2', {}, s.name), h('p', {}, `Set ${s.n}, ${s.year}`), h('p', { class: 'quiet' }, n ? `${n} ${n === 1 ? 'pack' : 'packs'} opened, ${got(at)} of ${all} cards pulled` : 'No packs opened yet'), h('div', { class: 'pack-acts' }, button('Open pack', () => opening(at, draw), 'main big'), button('Open box', () => boxScene(at, draw), 'main big')))
+    if (at === NEXT.n) return words.replaceChildren(h('h2', { class: 'one' }, NEXT.name), h('p', {}, `Set ${NEXT.n}, out ${NEXT.when}`), h('div', { class: 'pack-acts' }, h('button', { class: 'btn big', disabled: true }, 'Not out yet')))
+    const s = SETS[at - 1]
+    words.replaceChildren(h('h2', { class: 'one' }, s.name), h('p', {}, `Set ${s.n}, ${s.year}`), h('div', { class: 'pack-acts' }, button('Open pack', () => opening(at, draw), 'main big'), button('Open box', () => boxScene(at, draw), 'main big')))
   }
   row.onscroll = () => { const mid = row.scrollLeft + row.clientWidth / 2; let best = 0, d = 1e9;[...row.children].forEach((c, i) => { const x = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (x < d) { d = x; best = i } }); if (best + 1 !== at) { at = best + 1; draw() } }
   el.append(h('header', { class: 'bar' }, h('h1', {}, 'Packs'), iconButton('gear', 'Settings', settings)), row, words)
@@ -52,12 +51,12 @@ const BOXES = { 1: '#4b2a9c', 2: '#d3296f', 3: '#2a8ea6', 4: '#262f77' }
 /** A booster box: turn it any way you like, lift the lid, and the ten packs come out together. */
 function boxScene(set, done) {
   const packs = openBox(set, cards), news = record(set, packs), opened = new Set(), fx = sparks(); let over = false, state_ = 'shut', lift = 0
-  const side = cls => h('div', { class: 'bx ' + cls }), lid = h('div', { class: 'bx-lid' }, h('i'), h('i')), box = h('div', { class: 'bx-box', style: `--c:${BOXES[set]};--front:url(${new URL(`packs/box${set}.webp`, document.baseURI)});--back-art:url(${new URL(`packs/back${set}.webp`, document.baseURI)})` }, side('front'), side('back'), side('left'), side('right'), side('floor'), h('div', { class: 'bx-in' }), h('div', { class: 'bx-packs' }, packs.map((_, i) => h('i', { style: `--i:${i};background-image:url(${new URL(front(set), document.baseURI)})` }))), lid)
+  const side = cls => h('div', { class: 'bx ' + cls }), printed = () => h('span', { class: 'bx-name' }, SETS[set - 1].name), lid = h('div', { class: 'bx-lid' }, h('i'), h('i', {}, printed()), h('b', { class: 't' }), h('b', { class: 'l' }), h('b', { class: 'r' }), h('div', { class: 'bx-tuck' }, h('i'), h('i'))), box = h('div', { class: 'bx-box', style: `--c:${BOXES[set]};--front:url(${new URL(`packs/box${set}.webp`, document.baseURI)});--back-art:url(${new URL(`packs/back${set}.webp`, document.baseURI)})` }, side('front'), side('back'), side('left'), side('right'), h('div', { class: 'bx floor' }, printed()), h('div', { class: 'bx-in' }), h('div', { class: 'bx-ear l' }), h('div', { class: 'bx-ear r' }), h('div', { class: 'bx-rim' }), ['f', 'b', 'l', 'r'].map(k => h('div', { class: 'bx-wall ' + k })), h('div', { class: 'bx-packs' }, packs.map((_, i) => h('i', { style: `--i:${i};background-image:url(${new URL(front(set), document.baseURI)})` }))), lid)
   const hint = h('p', { class: 'hint' }, 'Turn it to look around. Swipe up to open.'), title = h('h2', { class: 'box-title' }, SETS[set - 1].name), grid = h('div', { class: 'box-packs' }), foot = h('div', { class: 'row box-foot' })
   const stage = h('div', { class: 'opening boxing', style: `--glow:#ffe9a8` }, title, h('div', { class: 'bx-hold' }, box), grid, foot, fx.el, hint, iconButton('close', 'Close', () => close(), 'x')); const close = layer(stage, 'full dark', () => { over = true; done() })
   box.tabIndex = 0; box.setAttribute('role', 'button'); box.setAttribute('aria-label', 'Open the box'); box.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') open() }
   let from = null, way = '', turn = -26, tip = -14
-  const pose = () => { box.style.setProperty('--ry', `${turn}deg`); box.style.setProperty('--rx', `${tip}deg`); box.style.setProperty('--lid', `${-lift * 118}deg`) }; pose()
+  const pose = () => { box.style.setProperty('--ry', `${turn}deg`); box.style.setProperty('--rx', `${tip}deg`); box.style.setProperty('--lid', `${-lift * 118}deg`); box.style.setProperty('--open', lift); box.style.setProperty('--ears', Math.max(0, (lift - .3) / .7)) }; pose()
   stage.addEventListener('pointerdown', e => { if (state_ === 'shut' && !from && !e.target.closest('button')) { from = [e.clientX, e.clientY, turn, tip, e.pointerId]; way = '' } })
   // The first movement decides: straight up lifts the lid, anything else turns the box, and it stays how it is left.
   stage.addEventListener('pointermove', e => {
@@ -72,13 +71,18 @@ function boxScene(set, done) {
     if (state_ !== 'shut') return; state_ = 'opening'; from = null; box.classList.remove('now'); hint.classList.add('gone'); sfx.rip(); buzz(40)
     // The lid swings back and we lean over to look inside, where the ten packs stand in a row.
     lift = 1; turn = Math.round(turn / 360) * 360; tip = -40; pose(); await wait(650); if (over) return; sfx.good(); box.classList.add('lift'); sfx.slide(); buzz(20); await wait(520); if (over) return
-    // They come up as one bundle, the box sinks away, and the bundle spreads out in one move.
-    draw(); grid.classList.add('live'); const b = box.getBoundingClientRect(), x = b.left + b.width / 2, y = Math.max(150, b.top + b.height * .2), tiles = [...grid.children]
-    for (const [i, g] of tiles.entries()) { const q = g.getBoundingClientRect(); g.style.transition = 'none'; g.style.zIndex = 20 - i; g.style.transform = `translate(${x - q.left - q.width / 2 + (i - 4.5) * 1.5}px,${y - q.top - q.height / 2 - i * 2}px) scale(${b.width * .9 / q.width})` }
-    stage.classList.add('dealt'); void grid.offsetWidth; await wait(260); if (over) return
-    sfx.slide(); buzz(30); fx.burst(innerWidth / 2, innerHeight * .42, 46, ['#ffe9a8', '#fff', BOXES[set]], 10, 6)
-    for (const [i, g] of tiles.entries()) { g.style.transition = `transform .5s ${i * 8}ms cubic-bezier(.2,.9,.25,1.08)`; g.style.transform = '' }
-    await wait(620); if (over) return; state_ = 'packs'; foot.classList.add('live')
+    // The packs fly out one at a time, front to back: up out of the box, then over to their place. A tap hurries them.
+    draw(); grid.classList.add('live'); stage.classList.add('dealing'); const tiles = [...grid.children], inside = [...box.querySelectorAll('.bx-packs i')]; for (const g of tiles) g.style.visibility = 'hidden'
+    let quick = false; const rush = () => { quick = true }; stage.addEventListener('pointerdown', rush); await wait(420); if (over) return
+    const fly = async i => {
+      const p = inside[i], g = tiles[i]; p.classList.add('up'); sfx.slide(); buzz(10); await wait(quick ? 90 : 270); if (over) return
+      const a = p.getBoundingClientRect(), q = g.getBoundingClientRect(); p.style.visibility = 'hidden'; g.style.visibility = ''; g.style.zIndex = 40 - i; g.style.transition = 'none'
+      const from = `translate(${a.left + a.width / 2 - q.left - q.width / 2}px,${a.top + a.height / 2 - q.top - q.height / 2}px) scale(${a.width / q.width})`, turn_ = (i % 2 ? 1 : -1) * 7
+      if (!still()) await g.animate([{ transform: from }, { transform: `translate(${(a.left + a.width / 2 - q.left - q.width / 2) * .45}px,${(a.top - q.top) * .35 - 40}px) scale(1.28) rotate(${turn_}deg)`, offset: .5, easing: 'ease-in' }, { transform: 'none' }], { duration: quick ? 220 : 430, easing: 'cubic-bezier(.3,.7,.4,1)' }).finished.catch(() => {})
+      if (over) return; g.style.zIndex = ''; sfx.tick(); const m = g.getBoundingClientRect(); fx.burst(m.left + m.width / 2, m.top + m.height / 2, 5, ['#ffe9a8', '#fff', BOXES[set]], 4, 4)
+    }
+    const all_ = []; for (let i = 0; i < tiles.length; i++) { all_.push(fly(i)); await wait(quick ? 60 : 230); if (over) return } await Promise.all(all_); stage.removeEventListener('pointerdown', rush); if (over) return
+    stage.classList.add('dealt'); buzz(30); sfx.good(); await wait(260); if (over) return; state_ = 'packs'; foot.classList.add('live')
   }
   function draw() {
     grid.replaceChildren(...packs.map((p, i) => { const got = opened.has(i), best = p.at(-1); return h('button', { class: 'box-pack' + (got ? ' got r' + best.rarity : ''), 'aria-label': got ? `Pack ${i + 1}: ${best.name}, ${best.rarity}` : `Open pack ${i + 1}`, onclick: () => { if (state_ !== 'packs') return; if (got) return view(best, [...p].reverse()); opening(set, draw, { pulled: p, fresh: news[i], done: () => opened.add(i), label: `Pack ${opened.size + 1} of ${BOX}` }) } }, h('img', { src: got ? thumb(best.id) : front(set), alt: '' }), got && h('span', {}, best.rarity)) }))
@@ -224,7 +228,7 @@ function opening(set, done, inBox) {
     async function leave(dir) { busy = true; foil.canZoom = false; foil.fixed = true; foil.glide = .19; foil.X = dir[0] * 2.6; foil.Y = -dir[1] * 2.6; foil.rz = -dir[0] * .4; label.classList.remove('in'); hint.classList.add('gone'); sfx.slide(); buzz(8); await wait(240); finish() }
     function arrive() {
       const c = pulled[n], end = n === pulled.length - 1; tag(); if (c.rarity === 'R') { foil.flash = .3; fx.burst(innerWidth / 2, innerHeight / 2, 12, [LIGHT.R[0], '#fff'], 6, 5); sfx.good() }
-      if (end) { foil.fixed = false; foil.idle = true; hint.textContent = 'Drag slowly to turn it, pinch to zoom. Swipe it away to go on.'; stage.classList.add('last'); skip.textContent = inBox ? 'Back to the box' : 'Results' } else hint.textContent = n ? 'Swipe to the next card' : 'Swipe to the next card. Pinch to zoom in.'
+      if (end) { foil.fixed = false; foil.idle = true; hint.textContent = 'Drag slowly to turn it. Swipe it away to go on.'; stage.classList.add('last'); skip.textContent = inBox ? 'Back to the box' : 'Results' } else hint.textContent = 'Swipe to the next card'
       busy = false; foil.canZoom = true; hint.classList.remove('gone')
     }
     /** The good card: it swings into place while a white glare wipes across it, and the light comes up behind. */

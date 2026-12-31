@@ -111,10 +111,10 @@ function* settle(g) {
   for (let again = true, n = 0; again && n < 6; n++) { again = false; for (const w of order(g)) { const x = g.p[w].c && NOW[fxOf(g.p[w].c)]; if (x && areaOn(g, w) && x[0](g, w)) { yield* leave(g, w, x[1]); again = true } } }
 }
 
-function* advance(g, n, by) {
+function* advance(g, n, by, cards) {
   const from = g.pos, path = []; let n2d = false, d2n = false
   for (let k = 0; k < n; k++) { const was = isNight(g); g.pos = (g.pos + 1) % SPACES; path.push(g.pos); if (was && !isNight(g)) n2d = true; if (!was && isNight(g)) d2n = true }
-  g.n2d ||= n2d; g.d2n ||= d2n; yield ev('clock', { from, to: g.pos, path, by })
+  g.n2d ||= n2d; g.d2n ||= d2n; yield ev('clock', { from, to: g.pos, path, by, cards })
   // Passing through the day is enough to end "until it is no longer night", even if night has come again.
   for (const w of order(g)) if ((n2d && areaOn(g, w, '2nd_86')) || (d2n && areaOn(g, w, '2nd_98'))) yield* leave(g, w, 'pc')
   yield* settle(g)
@@ -302,7 +302,7 @@ function* opening(g) {
   for (const w of seats(g)) g.p[w].bz = first[w]
   yield ev('reveal', { first: true })
   for (const w of order(g)) { const p = g.p[w]; if (card(p.bz).kind === 'Character') p.t.newChar = true; else { const i = p.bz; p.bz = null; yield* discard(g, w, i, 'bz') } }
-  yield* advance(g, g.p[0].t.clock + g.p[1].t.clock, 'cards')
+  yield* advance(g, g.p[0].t.clock + g.p[1].t.clock, 'cards', seats(g).map(w => ({ w, i: first[w], n: card(first[w]).clock })))
   yield* effects(g); yield* battle(g); yield* finish(g)
 }
 function* turn(g) {
@@ -320,8 +320,9 @@ function* turn(g) {
     if (id === '3rd_97' ? card(x).cost >= 6 : card(x).power) yield* leave(g, w, 'pc'); else if (id === '3rd_103') add(g, w, 30)
   }
   const ones = areaOn(g, 0, '3rd_61') || areaOn(g, 1, '3rd_61')
-  for (const w of seats(g)) g.p[w].t.clock = plan[w].reduce((a, i) => a + (card(i).kind === 'Character' && areaOn(g, 1 - w, '2nd_5') ? 0 : ones ? 1 : card(i).clock), 0)
-  yield* advance(g, g.p[0].t.clock + g.p[1].t.clock, 'cards')
+  const hours = seats(g).flatMap(w => plan[w].map(i => ({ w, i, n: card(i).kind === 'Character' && areaOn(g, 1 - w, '2nd_5') ? 0 : ones ? 1 : card(i).clock })))
+  for (const w of seats(g)) g.p[w].t.clock = hours.reduce((a, c) => a + (c.w === w ? c.n : 0), 0)
+  yield* advance(g, g.p[0].t.clock + g.p[1].t.clock, 'cards', hours)
   for (const w of order(g)) if (areaOn(g, 1 - w, '3rd_55')) for (const k of ['a', 'b']) { const i = g.p[w][k]; if (i && card(i).kind === 'Area Enchant') { g.p[w][k] = null; yield* discard(g, w, i, k) } }
   // Characters.
   for (const w of order(g)) {

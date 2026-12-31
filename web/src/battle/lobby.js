@@ -9,6 +9,7 @@ import { thumb } from '../foil.js'
 import { buildDeck, THEMES } from './ai.js'
 import { useCards } from './engine.js'
 import { arena } from './arena.js'
+import { replayList } from './replays.js'
 useCards(cards)
 
 const list = d => Object.entries(d.cards).flatMap(([id, n]) => Array(n).fill(id))
@@ -51,7 +52,7 @@ export function lobby(settings) {
       ...(state.rival === 'friend' ? [h('div', { class: 'pad' }, who(), h('p', { class: 'quiet' }, 'Play a friend on another phone, near or far. One of you hosts and sends the code, the other types it in.')),
         h('div', { class: 'pad pack-acts' }, h('button', { class: 'btn main big', disabled: !pickDeck, onclick: () => host(pickDeck) }, 'Host a game'), h('button', { class: 'btn main big', disabled: !pickDeck, onclick: () => join(pickDeck) }, 'Join a game'))]
         : [h('div', { class: 'pad' }, seg([[0, 'Easy'], [1, 'Normal'], [2, 'Hard']], state.level, v => { state.level = v; save() }, 'Difficulty'), h('p', { class: 'quiet' }, 'The CPU brings a deck you have not seen. It does not know yours either.')),
-          h('div', { class: 'pad' }, h('button', { class: 'btn main big', disabled: !pickDeck, onclick: () => start(pickDeck) }, 'Start battle'))])].filter(Boolean))
+          h('div', { class: 'pad' }, h('button', { class: 'btn main big', disabled: !pickDeck, onclick: () => start(pickDeck) }, 'Start battle'))]), ...replayList(r => arena({ watch: r.rec, g: null }, draw), draw)].filter(Boolean))
   }
   el.draw = draw; draw(); return el
 }
