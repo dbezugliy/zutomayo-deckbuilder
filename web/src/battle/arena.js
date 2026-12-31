@@ -122,7 +122,7 @@ export function arena(match, done) {
     const n = node(i, w), inn = n.firstChild; n.style.transform = pose(r, z, lift); n.style.zIndex = simple() ? Math.round(10 + z * 4) : ''
     // A card that turns over is lifted off the table first, so that its edge never goes through the mat.
     if (n.up === undefined) { inn.style.transition = 'none'; n.classList.toggle('down', !up); void inn.offsetWidth; inn.style.transition = '' } else if (n.up !== up) { n.classList.toggle('down', !up); if (!still()) { const [a, b] = up ? [180, 0] : [0, 180], hi = 62; inn.animate([{ transform: `translateZ(0) rotateY(${a}deg)` }, { transform: `translateZ(${hi}px) rotateY(${a + (b - a) * .12}deg)`, offset: .28 }, { transform: `translateZ(${hi}px) rotateY(${a + (b - a) * .88}deg)`, offset: .72 }, { transform: `translateZ(0) rotateY(${b}deg)` }], { duration: 520 * (slow ? 2 : fast ? .6 : 1), easing: 'ease-in-out' }) } }
-    n.classList.toggle('dim', !!dim); n.seen = true; n.up = up }
+    n.classList.toggle('dim', !!dim && state.pointers); n.seen = true; n.up = up }
   let clash = 0
   function place() {
     if (gone) return; cam.aim(); for (const n of els.values()) n.seen = false; const deep = state.view === '3d'
@@ -137,7 +137,7 @@ export function arena(match, done) {
     }
     if (picking && picking.kind !== 'mulligan') chosen.forEach((u, n) => { const i = g.p[ME].hand.find(x => x.u === u); if (i) put(i, ME, spot(ME, picking.kind === 'first' ? 'bz' : n ? 'b' : 'a'), { z: 6 }) })
     if (live) {
-      const want = [], stand = (i, w, slot, up_) => i && want.push({ u: i.u, id: i.id, card: card(i), w, slot, up: up_ ?? !i.hiddenNow, dim: slot === 'c' && !areaOn(g, w) })
+      const want = [], stand = (i, w, slot, up_) => i && want.push({ u: i.u, id: i.id, card: card(i), w, slot, up: up_ ?? !i.hiddenNow, dim: state.pointers && slot === 'c' && !areaOn(g, w) })
       for (const w of [0, 1]) { const p = g.p[w]; for (const k of ['bz', 'a', 'b', 'c']) stand(p[k], w, k); (p.extra || []).forEach(i => stand(i, w, 'b')) }
       if (picking && picking.kind !== 'mulligan') chosen.forEach((u, n) => stand(g.p[ME].hand.find(x => x.u === u), ME, picking.kind === 'first' ? 'bz' : n ? 'b' : 'a', true)); live.sync(want, g.night === ME, g.pos)
     }
@@ -160,11 +160,11 @@ export function arena(match, done) {
       s.querySelector('.pow').textContent = `✦ ${pow}`; s.querySelector('.pow').setAttribute('aria-label', `${pow} Power`); s.querySelector('.left').textContent = `Deck ${p.deck.length}`; s.classList.toggle('first', g.turn > 0 && priority(g) === w); s.querySelector('.who').textContent = `${w ? foe : 'You'} ${g.night === w ? '☾' : '☀'}`
       const a = atks[w], shut = g.p.some(x => x.bz?.hiddenNow); a.querySelector('b').textContent = g.turn && !shut ? v : ''; a.querySelectorAll('.two p').forEach((q, k) => { q.lastChild.textContent = p.bz ? attack(g, w, !k) : ''; q.classList.toggle('off', !k !== isNight(g)) }); a.classList.toggle('plain', !!p.bz && !poor); a.querySelector('span').textContent = !g.turn || shut ? '' : !p.bz ? 'Empty' : poor ? `Needs ✦${costOf(g, w, p.bz)}` : 'Attack'; a.classList.toggle('zero', !v); a.hidden = !g.turn || shut || !g.p.some(x => x.bz)
       const l = labels[w]; l.hidden = a.hidden || !p.bz; l.firstChild.textContent = v; l.lastChild.textContent = poor ? `Needs ✦${costOf(g, w, p.bz)}` : 'Attack'; for (const [n, k] of [[0, 'pc'], [1, 'ab']]) chips[w][n].replaceChildren(h('b', {}, k === 'pc' ? `Power ✦${pow}` : 'Abyss'), h('span', {}, `${p[k].length} ${p[k].length === 1 ? 'card' : 'cards'}`))
-      if (p.c) node(p.c, w).classList.toggle('dim', !areaOn(g, w))
+      if (p.c) node(p.c, w).classList.toggle('dim', state.pointers && !areaOn(g, w))
       if (w && simple()) s.querySelector('.who').textContent = `${foe} · ${p.hand.length} ${p.hand.length === 1 ? 'card' : 'cards'}`; for (const t of tags) if (t.w === w) t.textContent = t.k === 'pc' ? `✦ ${pow}` : t.k === 'ab' ? String(p.ab.length) : `${p.deck.length}`
     }
     if (!clocking) day_.draw(g.pos)
-    cans.forEach((c, k) => { c.hidden = !(picking?.kind === 'set' && k >= chosen.length && k < picking.max) })
+    cans.forEach((c, k) => { c.hidden = !(state.pointers && picking?.kind === 'set' && k >= chosen.length && k < picking.max) })
     // The side of the clock you play for is the one nearest to you.
     dialArt.style.transform = `translate(-50%,-50%) rotate(${g.night === ME ? 180 : 0}deg)`; clockAt(medal, g.pos); mat.setAttribute('aria-label', `Turn ${Math.max(1, g.turn)}, ${spaceName(g.pos)}`); el.classList.toggle('day', !isNight(g))
     const mv = picking && ['set', 'first'].includes(picking.kind) ? chosen.reduce((a, u) => a + card(g.p[ME].hand.find(i => i.u === u)).clock, 0) : 0; ghost.hidden = !mv; clockAt(ghost, g.pos + mv)
@@ -182,6 +182,20 @@ export function arena(match, done) {
   let up = false, focus = 0, pull = null
   const mine = () => g.p[ME].hand.filter(i => !chosen.includes(i.u) || picking?.kind === 'mulligan')
   const canPlay = () => picking && picking.kind !== 'done'
+  /** The table as it will be once these cards have been swapped in: what leaves goes to the Power Charger or the Abyss
+      before any cost is looked at (Ground Rules 5.2.5 to 5.2.7). */
+  function after(put) {
+    const n = clone(g), p = n.p[ME], leave = i => i && (card(i).power ? p.pc : p.ab).push(i), who = put.find(i => card(i).kind === 'Character'), area = put.find(i => card(i).kind === 'Area Enchant')
+    if (who) { leave(p.bz); p.bz = who } if (area) { leave(p.c); p.c = area } return n
+  }
+  const pays = (i, put, has = after(put)) => power(has, ME) >= costOf(after([i, ...put]), ME, i)
+  /** Can this card be paid for? 'yes' as things are, 'swap' once a card has been swapped out, 'no' whatever you do. */
+  let known = new Map(), knownFor = ''
+  function payable(i) {
+    const p = g.p[ME], key = [g.turn, chosen, p.hand.map(x => x.u), p.pc.length, p.bz?.u, p.c?.u].join('|'); if (key !== knownFor) { known = new Map(); knownFor = key } if (known.has(i.u)) return known.get(i.u)
+    const out = p.hand.filter(x => chosen.includes(x.u) && x !== i).sort((a, b) => chosen.indexOf(a.u) - chosen.indexOf(b.u)), all = [...out, i], more = (picking?.max || 1) - all.length > 0 ? p.hand.filter(x => !all.includes(x) && card(x).kind !== 'Enchant') : []
+    const v = pays(i, out) ? 'yes' : pays(i, all) || more.some(x => pays(i, [...all, x])) ? 'swap' : 'no'; known.set(i.u, v); return v
+  }
   function deal(now) {
     bulb.classList.toggle('on', !!(canPlay() && picking.hint))
     const list = mine(), Wd = hand.clientWidth, foot = bar.offsetHeight + 6 + (up && acts.childElementCount ? 46 : 0), B = hand.clientHeight - foot, n = list.length; focus = Math.max(0, Math.min(n - 1, focus)); el.classList.toggle('up', up && n > 0)
@@ -194,7 +208,7 @@ export function arena(match, done) {
       else { const m = k - (n - 1) / 2, gap = n > 1 ? Math.min(small * .96, (Wd - 24 - small) / (n - 1)) : 0; w = small; x = Wd / 2 + m * gap - w / 2; y = B - w * 1.397 * .80 + m * m * 1.6; rot = m * 2.4; z = 40 + k }
       const marked = picking?.kind === 'mulligan' && chosen.includes(i.u); if (marked) y -= up ? 26 : 16
       if (pull?.u === i.u) { const k2 = Math.max(0, Math.min(1, -pull.dy / (hand.clientHeight * .3))); x += pull.dx; y += pull.dy; const nw = w * (up ? 1 - k2 * .5 : 1 + k2 * .15); x += (w - nw) / 2; y += (w - nw) * .9; w = nw; rot = 0; z = 90 }
-      c.classList.toggle('now', !!now); c.classList.toggle('marked', marked); c.classList.toggle('mid', up && k === Math.round(focus) && pull?.u !== i.u); c.classList.toggle('dim', !!(picking && ['set', 'first'].includes(picking.kind) && card(i).cost > power(g, ME))); c.style.zIndex = z; c.style.transform = `translate(${x}px,${y}px) rotate(${rot}deg) scale(${w / W})`; seen.add(i.u)
+      c.classList.toggle('now', !!now); c.classList.toggle('marked', marked); c.classList.toggle('mid', up && k === Math.round(focus) && pull?.u !== i.u); const pay = state.pointers && picking && ['set', 'first'].includes(picking.kind) ? payable(i) : 'yes'; c.classList.toggle('dim', pay === 'no'); c.classList.toggle('third', pay === 'swap'); c.style.zIndex = z; c.style.transform = `translate(${x}px,${y}px) rotate(${rot}deg) scale(${w / W})`; seen.add(i.u)
     })
     for (const [u, c] of hands) if (!seen.has(u)) { c.remove(); hands.delete(u) }
     el.classList.toggle('pulling', !!pull); el.style.setProperty('--peek', `${small * 1.12}px`); el.style.setProperty('--over', `${foot + big * 1.397 + 20}px`)
@@ -241,7 +255,7 @@ export function arena(match, done) {
   function tell(i) {
     if (!state.tutor) return say.replaceChildren()
     const c = card(i), w = g.p[ME].hand.includes(i) ? ME : null, need = w === ME ? mustPay(i) : 0, have = g.p[ME].ab.length
-    say.replaceChildren(h('button', { class: 'about', onclick: () => view(c) }, attr(c.attr, 22), h('div', {}, h('b', {}, c.name), h('p', {}, [c.kind === 'Character' ? `Night ${c.night}, Day ${c.day}. ` : c.kind + '. ', `Cost ${c.cost ? '✦' + c.cost : 0}, clock ${c.clock}${c.power ? `, gives ✦${c.power}` : ''}.`]), c.effect && h('p', { class: 'fx' }, c.effect.replace('\n', ' ')), w === ME && c.cost > power(g, ME) && h('p', { class: 'warn' }, `You have ✦${power(g, ME)}, so ${c.kind === 'Character' ? 'it would have 0 Attack and no effect' : 'its effect would not work'}.`), need > have && h('p', { class: 'warn' }, `You would lose: it needs ${need} cards in your Abyss, and you have ${have}.`))))
+    say.replaceChildren(h('button', { class: 'about', onclick: () => view(c) }, attr(c.attr, 22), h('div', {}, h('b', {}, c.name), h('p', {}, [c.kind === 'Character' ? `Night ${c.night}, Day ${c.day}. ` : c.kind + '. ', `Cost ${c.cost ? '✦' + c.cost : 0}, clock ${c.clock}${c.power ? `, gives ✦${c.power}` : ''}.`]), c.effect && h('p', { class: 'fx' }, c.effect.replace('\n', ' ')), w === ME && picking && payable(i) === 'no' && h('p', { class: 'warn' }, `You have ✦${power(g, ME)}, so ${c.kind === 'Character' ? 'it would have 0 Attack and no effect' : 'its effect would not work'}.`), need > have && h('p', { class: 'warn' }, `You would lose: it needs ${need} cards in your Abyss, and you have ${have}.`))))
   }
   function takeBack(u) { if (!canPlay() || !chosen.includes(u)) return; chosen = chosen.filter(x => x !== u); sfx.slide(); buzz(10); picking.draw(); up = !!picking.big; focus = Math.max(0, mine().findIndex(x => x.u === u)); up ? tellFocus() : showTip(); place() }
   /** A card you have put out but not played yet: drag it down, towards you, and it goes back to your hand. */
@@ -274,9 +288,9 @@ export function arena(match, done) {
       : max > 1 ? 'You lost the last battle, so you may set 1 or 2 cards. The first goes in A.' : simple() ? 'Drag a card up to set it. Tap one for a closer look.' : 'Swipe a card up to set it.'
     const ok = h('button', { class: 'btn main', onclick: () => go() }), may = max > 1 ? [h('span', { class: 'may' }, 'Play up to 2')] : [], hint = room ? null : () => { const u = calm(() => think(g, ME, max, 1, lookDecks)); chosen = u; up = false; picking.big = false; tell(p.hand.find(i => i.u === u[0])); picking.draw(); place() }
     picking = { kind: a.kind, max, hint, tip: () => h('p', { class: 'tip' }, chosen.length ? `${chosen.length < max ? 'You can add 1 more. ' : ''}To take a card back, drag it down.` : tip), draw: () => { ok.textContent = max > 1 && chosen.length < max ? 'Play 1 of 2' : 'Play'; acts.replaceChildren(...(chosen.length ? [ok] : may)) } }
-    picking.draw(); showTip(); focus = Math.max(0, p.hand.findIndex(i => card(i).cost <= power(g, ME))); up = !simple(); place(); first && !zero ? 0 : setTimeout(() => up && picking && tellFocus(), 1500)
+    picking.draw(); showTip(); focus = Math.max(0, p.hand.findIndex(i => payable(i) !== 'no')); up = !simple(); place(); first && !zero ? 0 : setTimeout(() => up && picking && tellFocus(), 1500)
     function go() {
-      const bad = chosen.map(u => p.hand.find(i => i.u === u)).find(i => mustPay(i) > p.ab.length && card(i).cost <= power(g, ME) && !(chosen.length > 1 && card(i).kind === 'Character' && i.u !== chosen[0] && card(p.hand.find(x => x.u === chosen[0])).kind === 'Character'))
+      const bad = chosen.map(u => p.hand.find(i => i.u === u)).find(i => mustPay(i) > p.ab.length && pays(i, chosen.map(u => p.hand.find(x => x.u === u))) && !(chosen.length > 1 && card(i).kind === 'Character' && i.u !== chosen[0] && card(p.hand.find(x => x.u === chosen[0])).kind === 'Character'))
       const send = () => { const c = chosen; chosen = []; picking = null; up = false; acts.replaceChildren(); say.replaceChildren(); r(first ? c[0] : c) }
       bad ? ask('This card loses the game', `${name(bad)} needs ${mustPay(bad)} cards in your Abyss, and you have ${p.ab.length}. If you can't pay, you lose.`, 'Set it anyway', send) : send()
     }
@@ -452,7 +466,7 @@ export function arena(match, done) {
   const theirDeck = () => sheet(room ? `${foe}'s deck` : `CPU deck: ${match.cpu.theme}`, shut => [h('div', { class: 'grid scroll' }, (room ? room.foeIds : match.cpu.ids).map(id => byId[id]).sort((a, b) => a.cost - b.cost).map((c, _, l) => h('button', { class: 'pic', 'aria-label': c.name, onclick: () => view(c, l) }, h('img', { src: thumb(c.id), alt: '' })))), h('div', { class: 'row end' }, button('Save it to my decks', () => { const d = newDeck(room ? `${foe}'s deck` : `CPU ${match.cpu.theme}`, 'all'); for (const id of room ? room.foeIds : match.cpu.ids) d.cards[id] = (d.cards[id] || 0) + 1; save(); shut(); toast('Saved to your decks') }, 'main'))])
   const menu = () => sheet('Match', shut => h('div', { class: 'menu' }, [
     ...(room || watch ? [] : [['Restart this match', () => fresh(false)], ['Play a new CPU deck', () => fresh(true)]]),
-    ...(watch ? [] : [['Save a replay', keep_]]), ['What happened so far', () => sheet('What happened', () => h('div', { class: 'scroll log' }, log.length ? [...log].reverse().map(t => h('p', {}, t)) : h('p', { class: 'quiet' }, 'Nothing yet.')))], [state.tutor ? 'Turn the tutorial off' : 'Turn the tutorial on', () => { state.tutor = !state.tutor; save(); if (canPlay()) { if (up) tellFocus(); else showTip() } else if (!state.tutor && !nextStep) say.replaceChildren(); place() }], ['How a turn works', help], ['Rulebook', () => rulebook()],
+    ...(watch ? [] : [['Save a replay', keep_]]), ['Log book', () => sheet('Log book', () => h('div', { class: 'scroll log' }, log.length ? [...log].reverse().map(t => h('p', {}, t)) : h('p', { class: 'quiet' }, 'Nothing yet.')))], [state.pointers ? 'Turn visual pointers off' : 'Turn visual pointers on', () => { state.pointers = !state.pointers; save(); place(); toast(state.pointers ? 'Visual pointers on' : 'Visual pointers off') }], [state.tutor ? 'Turn the tutorial off' : 'Turn the tutorial on', () => { state.tutor = !state.tutor; save(); if (canPlay()) { if (up) tellFocus(); else showTip() } else if (!state.tutor && !nextStep) say.replaceChildren(); place() }], ['How a turn works', help], ['Rulebook', () => rulebook()],
     ...(watch ? [['Stop watching', () => close()]] : [room ? ['Leave', () => ask('Leave this match?', `${foe} wins if you leave now.`, 'Leave', () => close())] : ['Leave, and continue later', () => close()], ['Give up', () => ask('Give up?', 'The match ends here.', 'Give up', () => { if (g.over !== null) return; room?.quit(); g = { ...g, over: 1, why: 'quit' }; match.rec = upToNow(match.rec, turnNow); turnNow = null; match.rec.end = 'You gave up here.'; clear(); place(); result() })]]),
   ].map(([t, f]) => h('button', { onclick: () => { shut(); f() } }, t))))
   if (watch) g = clone(watch.start); else if (room) g = dealt(); else if (!g) { g = newMatch([match.mine.ids, match.cpu.ids], (Math.random() * 2 ** 31) | 0) }

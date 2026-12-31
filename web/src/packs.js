@@ -227,10 +227,11 @@ function opening(set, done, from) {
   // The cards. The first slides out of the pack by itself. Dragging slowly only shifts it a little, so the borders of
   // the cards behind show; a quick swipe sends it off and the next one is there. Only the last can be turned.
   const RARE = ['SR', 'UR', 'SE'], SIZE = .74
-  async function go() {
+  /** Shows a pack's cards. The first come out of the wrapper; for the others of a box the cards alone come up. */
+  async function go(bare) {
     let n = 0, busy = true; count.textContent = many ? `Pack ${turn_ + 1} of ${series.length}` : ''; soon(turn_ + 1)
     const make = () => { const f = new FoilCard({ size: SIZE, zoom: false, onDrag: (dx, dy, e) => pull(f, dx, dy, e), onPinch: () => { if (f !== foil) return; if (foil.Z <= 1.05) settle(); foil.glide = .45 }, onZoom: big => { stage.classList.toggle('zoomed', big); if (big) hint.classList.add('gone') } }); f.fixed = true; f.idle = false; f.glide = .16; f.onFrame = () => { if (f === foil && !busy) peek.style.transform = `perspective(${sr.height * 2.3}px) rotateY(${f.ry}rad) rotateX(${-f.rx}rad)` }; f.el.setAttribute('aria-label', 'Card'); f.el.addEventListener('pointerup', () => drop(f)); f.el.addEventListener('pointercancel', () => drop(f)); return f }
-    foil = make(); const peek = h('div', { class: 'peek' }), reveal = h('div', { class: 'reveal behind' }, peek, foil.el), sr = stage.getBoundingClientRect(), pr = holder.querySelector('.pack:not(.behind)').getBoundingClientRect(); stage.insertBefore(reveal, holder)
+    foil = make(); const peek = h('div', { class: 'peek' }), reveal = h('div', { class: 'reveal behind' }, peek, foil.el), sr = stage.getBoundingClientRect(), pr = bare ? null : holder.querySelector('.pack:not(.behind)').getBoundingClientRect(); stage.insertBefore(reveal, bare ? fx.el : holder)
     const cardH = sr.height * Math.min(1, sr.width / sr.height / .7157) * SIZE, cardW = cardH * .7157; Object.assign(peek.style, { width: `${cardW}px`, height: `${cardH}px` }); foil.el.style.zIndex = 11
     const tag = () => { const c = pulled[n]; label.replaceChildren(h('b', {}, c.name), h('span', { class: 'r' + c.rarity }, c.rarity), ...(fresh[n] ? [h('em', {}, 'New')] : []), iconButton('info', `What ${c.name} does`, () => explain(c))); label.classList.add('in') }
     /** Gets the next card ready, out of sight, and the borders of all that are left. */
@@ -254,9 +255,9 @@ function opening(set, done, from) {
     }
     /** The last card goes the same way: a quick swipe and we are done with this pack. */
     async function leave(dir) { busy = true; foil.canZoom = false; foil.fixed = true; foil.glide = .19; foil.X = dir[0] * 2.6; foil.Y = -dir[1] * 2.6; foil.rz = -dir[0] * .4; label.classList.remove('in'); hint.classList.add('gone'); sfx.slide(); buzz(8); await wait(240); if (over) return; turn_ + 1 < series.length ? another() : finish() }
-    /** The next pack of the box, already torn open, comes up and gives its cards. */
-    async function another() {
-      removeEventListener('keydown', stage.keys); foil?.end(); under?.end(); foil = under = null; reveal.remove(); turn_++; ({ pulled, fresh } = series[turn_]); stage.className = 'opening torn'; bg.style.backgroundImage = ''; const p = crew[turn_ - 1]; p.classList.remove('behind', 'drawn'); p.querySelectorAll('.pack-pic').forEach(x => x.remove()); p.querySelector('.pack-body').style.clipPath = bodies[0].style.clipPath; p.querySelector('.pack-flap').remove(); holder = h('div', { class: 'pack-hold rise' }, p); stage.insertBefore(holder, fx.el); sfx.slide(); await wait(260); if (!over) go()
+    /** The cards of the next pack. All ten wrappers are gone by now, so none comes back. */
+    function another() {
+      removeEventListener('keydown', stage.keys); foil?.end(); under?.end(); foil = under = null; reveal.remove(); turn_++; ({ pulled, fresh } = series[turn_]); stage.className = 'opening torn out'; bg.style.backgroundImage = ''; sfx.slide(); go(true)
     }
     function arrive() {
       const c = pulled[n], end = n === pulled.length - 1; tag(); if (c.rarity === 'R') { foil.flash = .3; fx.burst(innerWidth / 2, innerHeight / 2, 12, [LIGHT.R[0], '#fff'], 6, 5); sfx.good() }
@@ -269,12 +270,16 @@ function opening(set, done, from) {
       sfx.rare(c.rarity); buzz(top ? 90 : 45); const x = innerWidth / 2, y = innerHeight / 2; fx.burst(x, y, top ? 110 : 45, c.rarity === 'SE' ? rainbow : [LIGHT[c.rarity][0], '#fff'], top ? 15 : 10, top ? 9 : 7)
       const streak = h('i', { class: 'streak', style: `left:${x - cardW / 2 + 5}px;top:${y - cardH / 2}px` }); setTimeout(() => { if (!over) { stage.append(streak); setTimeout(() => streak.remove(), 900) } }, 420)
     }
+    if (bare) { foil.x = foil.X = 0; foil.y = foil.Y = -2.2; foil.z = foil.Z = 1; await foil.show(pulled[0]); if (over) return; foil.glide = .15; foil.Y = 0; await wait(430); if (over) return; ready_(); return }
     // It waits inside the pack, just narrower than the pack itself.
     foil.x = foil.X = (pr.left + pr.width / 2 - sr.left - sr.width / 2) * 2 / sr.height; foil.y = foil.Y = -(pr.top + pr.height / 2 - sr.top - sr.height / 2) * 2 / sr.height; foil.z = foil.Z = pr.width * .86 / cardW
     await Promise.all([foil.show(pulled[0]), wait(430)]); if (over) return
     stage.classList.add('out'); holder.style.transform = `translate(${-away[0] * 110}vw,${-away[1] * 100}vh)`; sfx.slide(); foil.glide = .085; foil.X = away[0] * .1; foil.Y = -away[1] * .16; await wait(300); if (over) return; foil.X = foil.Y = 0; foil.Z = 1; foil.glide = .13; await wait(400); if (over) return
-    if (turn_ === 0) for (const p of crew) p.remove(); holder.remove(); reveal.classList.remove('behind'); under = make(); under.el.style.visibility = 'hidden'; reveal.append(under.el); lay(); arrive()
+    for (const p of crew) p.remove(); holder.remove(); ready_()
+    function ready_() {
+    reveal.classList.remove('behind'); under = make(); under.el.style.visibility = 'hidden'; reveal.append(under.el); lay(); arrive()
     addEventListener('keydown', stage.keys = e => { if (over) return removeEventListener('keydown', stage.keys); if (e.key === 'ArrowRight' || e.key === ' ') next() })
+    }
   }
   function finish() {
     if (over) return; over = true; quit(); stage.className = 'opening summary' + (many ? ' boxed' : ''); const everything = series.flatMap(x => x.pulled)

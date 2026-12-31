@@ -232,3 +232,5 @@ fieldset .seg+p,fieldset .chips+p { margin-top:7px }
 /* Every zone that can still take a card glows: one after a win or a draw, two after a loss. */
 .can { position:absolute; border-radius:4px; pointer-events:none; box-shadow:0 0 0 2px #f0e400,0 0 12px 3px #f0e40099; animation:can 1.7s ease-in-out infinite } .can[hidden] { display:none } .arch.day .can { box-shadow:0 0 0 2.2px #d8620f,0 0 12px 3px #ff9a3c } .paper .can { box-shadow:0 0 0 2.5px #ffd36a,0 0 14px 5px #ffb84ab0 } .deep .can { transform:translateZ(2px) } @keyframes can { 50% { opacity:.38 } }
 .nav-room { position:absolute; left:0; bottom:0; width:0; height:var(--bottom); visibility:hidden }
+/* Works once a card has been swapped out: a gold edge. Only with visual pointers on. */
+.hc.third img { box-shadow:0 0 0 2.2px #ffd36a,0 0 11px 3px #ffb84ac0,0 3px 12px #000a } .mid.hc.third img { box-shadow:0 0 0 1.3px #ffd36a,0 0 8px 2px #ffb84ac0 }
