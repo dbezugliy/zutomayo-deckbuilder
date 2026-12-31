@@ -6,7 +6,9 @@ import { still } from '../foil.js'
 import { sfx } from '../sound.js'
 
 /** The shield of the official championship, without its words. */
-export const crest = () => { const n = document.createElement('div'); n.className = 'crest'; n.innerHTML = '<svg viewBox="0 0 330 410" fill="none" aria-hidden="true"><path d="M4 4H326V214C326 322 214 372 165 404C116 372 4 322 4 214Z" fill="#1b1720"/><path d="M12 12H318V212C318 312 212 362 165 393C118 362 12 312 12 212Z" stroke="#fff" stroke-width="5"/><path d="M30 292L318 12M28 292H302" stroke="#fff" stroke-width="4"/></svg>'; return n }
+export const crest = () => h('div', { class: 'crest' }, h('img', { src: 'battle/crest.webp', alt: '', draggable: false }))
+// Fetched ahead, so that the slash never comes in blank.
+for (const n of ['day', 'dusk']) if (globalThis.Image) new Image().src = `battle/${n}.webp`
 const pause = ms => new Promise(r => setTimeout(r, still() ? 0 : ms))
 
 /**
