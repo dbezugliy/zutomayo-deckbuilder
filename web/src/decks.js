@@ -5,6 +5,7 @@ import { DECK_SIZE, ATTRS, KINDS, addCard, check, limit, total, toText, fromText
 import { thumb } from './foil.js'
 import { view } from './viewer.js'
 import { buildDeck, STYLES, SONGS } from './battle/ai.js'
+import { shelf } from './case.js'
 
 const coverOf = d => byId[d.cover] && d.cards[d.cover] ? d.cover : Object.keys(d.cards).sort((a, b) => ['N', 'R', 'SR', 'UR', 'SE'].indexOf(byId[b].rarity) - ['N', 'R', 'SR', 'UR', 'SE'].indexOf(byId[a].rarity))[0]
 /** Twenty marks around a dial, one for each card in the deck. */
@@ -15,17 +16,13 @@ export function dial(n, size = 64) {
 export function decks(settings) {
   const el = h('section', { class: 'tab decks' })
   function draw() {
-    const list = state.decks.map(d => {
-      const c = check(d, byId, state.owned), cover = coverOf(d)
-      return h('button', { class: 'deck', onclick: () => edit(d, draw) }, h('span', { class: 'cover', style: cover ? `background-image:url(${thumb(cover)})` : '' }),
-        h('span', { class: 'words' }, h('b', {}, d.name), h('span', {}, d.pool === 'mine' ? 'From my cards' : 'From all cards'), h('span', { class: c.legal ? 'ok' : 'todo' }, c.legal ? 'Ready to play' : c.errors[0])), dial(c.n, 56))
-    })
+    const cases = shelf(state.decks, coverOf, (d, back) => edit(d, () => { back(); setTimeout(draw, 760) }), () => create(draw)), top = el.scrollTop
     el.replaceChildren(h('div', { class: 'logo', role: 'img', 'aria-label': 'ZUTOMAYO CARD' }), h('header', { class: 'bar' }, h('h1', {}, 'Decks'), iconButton('gear', 'Settings', settings)),
-      list.length ? h('div', { class: 'deck-list' }, list) : h('div', { class: 'empty first' }, h('h2', {}, 'Build your first deck'), h('p', {}, '20 cards, with at most 2 of the same card.')),
-      h('div', { class: 'row pad' }, button([icon('plus', 20), 'New deck'], () => create(draw), 'main'), button('Auto-build', () => autoBuild(d => { draw(); edit(d, draw) })), button('Paste a deck', () => askText('Paste a deck', '', 'Make this deck', text => {
+      cases, state.decks.length ? '' : h('p', { class: 'pad quiet' }, 'A deck has 20 cards, with at most 2 of the same card.'),
+      h('div', { class: 'row pad' }, button('Auto-build', () => autoBuild(d => { draw(); edit(d, draw) })), button('Paste a deck', () => askText('Paste a deck', '', 'Make this deck', text => {
         const got = fromText(text, byId); if (!Object.keys(got).length) { toast('No card numbers found'); return false }
         const d = newDeck('Pasted deck', 'all'); d.cards = Object.fromEntries(Object.entries(got).map(([id, n]) => [id, Math.min(2, n)])); save(); draw(); edit(d, draw)
-      }, { many: true, hint: '4-061 x2\n1-001 x2' }))))
+      }, { many: true, hint: '4-061 x2\n1-001 x2' })))); el.scrollTop = top
   }
   draw(); el.draw = draw; return el
 }

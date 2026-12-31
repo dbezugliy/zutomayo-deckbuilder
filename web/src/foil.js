@@ -14,7 +14,7 @@ void main(){
   vPos=w; float d=4.6; gl_Position=vec4(w.xy*uView*d,-w.z*.1*d,d-w.z);
 }`
 // The card's edge: a thin band around it, layered like real card stock, pale outside with a dark core.
-const DEEP = .0125, EDGE_V = `attribute vec4 e; attribute float s; uniform vec2 uView; uniform vec3 uRot,uPose; varying vec3 vN; varying float vS;
+const DEEP = .00625, EDGE_V = `attribute vec4 e; attribute float s; uniform vec2 uView; uniform vec3 uRot,uPose; varying vec3 vN; varying float vS;
 void main(){
   float cx=cos(uRot.x),sx=sin(uRot.x),cy=cos(uRot.y),sy=sin(uRot.y),cz=cos(uRot.z),sz=sin(uRot.z);
   mat3 R=mat3(cy,0.,-sy, 0.,1.,0., sy,0.,cy)*mat3(1.,0.,0., 0.,cx,sx, 0.,-sx,cx)*mat3(cz,sz,0., -sz,cz,0., 0.,0.,1.);

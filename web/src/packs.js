@@ -5,12 +5,13 @@ import { h, iconButton, button, layer } from './ui.js'
 import { FoilCard, full, thumb, image, still } from './foil.js'
 import { view, explain } from './viewer.js'
 import { sfx } from './sound.js'
+import { relief, shine } from './relief.js'
 
 const LIGHT = { N: ['#cfe0ff', [.3, .4, .6]], R: ['#7fd0ff', [.2, .7, 1]], SR: ['#c58bff', [.7, .35, 1]], UR: ['#ffd24a', [1, .72, .15]], SE: ['#ff6fb5', [1, .3, .7]] }
 const wait = ms => new Promise(r => setTimeout(r, still() ? Math.min(ms, 60) : ms))
 
 const front = n => `packs/${n}.webp`
-const face = n => [h('img', { class: 'pack-img', src: front(n), alt: '', draggable: 'false' }), h('div', { class: 'pack-shine', style: `-webkit-mask-image:url(${front(n)});mask-image:url(${front(n)})` })]
+const face = n => [h('img', { class: 'pack-img', src: front(n), alt: '', draggable: 'false' }), h('div', { class: 'pack-shine', style: `-webkit-mask-image:url(${front(n)});mask-image:url(${front(n)})` }), relief('pack', new URL(front(n), document.baseURI))]
 const pack = n => h('div', { class: 'pack', 'data-set': n }, h('div', { class: 'pack-glow' }), h('div', { class: 'pack-body' }, face(n)), h('div', { class: 'pack-flap', hidden: true }, face(n)), h('div', { class: 'pack-edge' }))
 export function packs(settings) {
   const el = h('section', { class: 'tab packs' }); let at = 4
@@ -48,62 +49,72 @@ function record(set, packs) {
   state.packs.opened[set] = (state.packs.opened[set] || 0) + packs.length; save(); return news
 }
 const BOXES = { 1: '#4b2a9c', 2: '#d3296f', 3: '#2a8ea6', 4: '#262f77' }
-/** A booster box: turn it any way you like, lift the lid, and the ten packs come out together. */
+/** Runs f(0..1) over ms, eased, and resolves at the end. */
+const glide = (ms, f, ease = k => k < .5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2) => new Promise(done => { if (still()) { f(1); return done() } const t0 = performance.now(), step = t => { const k = Math.min(1, Math.max(0, (t - t0) / ms)); f(ease(k)); k < 1 ? requestAnimationFrame(step) : done() }; requestAnimationFrame(step) })
+const url = p => `url(${new URL(p, document.baseURI)})`
+/** A booster box, built like the real one: a clear round seal in the middle of the front edge holds a lid that is
+    hinged at the back, with a flap that tucks in behind the front, and a dust flap on each side. */
 function boxScene(set, done) {
-  const packs = openBox(set, cards), news = record(set, packs), opened = new Set(), fx = sparks(); let over = false, state_ = 'shut', lift = 0
-  const side = cls => h('div', { class: 'bx ' + cls }), printed = () => h('span', { class: 'bx-name' }, SETS[set - 1].name), lid = h('div', { class: 'bx-lid' }, h('i'), h('i', {}, printed()), h('b', { class: 't' }), h('b', { class: 'l' }), h('b', { class: 'r' }), h('div', { class: 'bx-tuck' }, h('i'), h('i'))), box = h('div', { class: 'bx-box', style: `--c:${BOXES[set]};--front:url(${new URL(`packs/box${set}.webp`, document.baseURI)});--back-art:url(${new URL(`packs/back${set}.webp`, document.baseURI)})` }, side('front'), side('back'), side('left'), side('right'), h('div', { class: 'bx floor' }, printed()), h('div', { class: 'bx-in' }), h('div', { class: 'bx-ear l' }), h('div', { class: 'bx-ear r' }), h('div', { class: 'bx-rim' }), ['f', 'b', 'l', 'r'].map(k => h('div', { class: 'bx-wall ' + k })), h('div', { class: 'bx-packs' }, packs.map((_, i) => h('i', { style: `--i:${i};background-image:url(${new URL(front(set), document.baseURI)})` }))), lid)
-  const hint = h('p', { class: 'hint' }, 'Turn it to look around. Swipe up to open.'), title = h('h2', { class: 'box-title' }, SETS[set - 1].name), grid = h('div', { class: 'box-packs' }), foot = h('div', { class: 'row box-foot' })
-  const stage = h('div', { class: 'opening boxing', style: `--glow:#ffe9a8` }, title, h('div', { class: 'bx-hold' }, box), grid, foot, fx.el, hint, iconButton('close', 'Close', () => close(), 'x')); const close = layer(stage, 'full dark', () => { over = true; done() })
+  const packs = openBox(set, cards), news = record(set, packs), fx = sparks(); let over = false, state_ = 'shut', lift = 0
+  const side = cls => h('div', { class: 'bx ' + cls }, relief('box')), printed = () => h('span', { class: 'bx-name' }, SETS[set - 1].name)
+  const lid = h('div', { class: 'bx-lid' }, h('i'), h('i', {}, printed(), relief('box')), h('b', { class: 't' }), h('b', { class: 'l' }), h('b', { class: 'r' }), h('div', { class: 'bx-seal top' }), h('div', { class: 'bx-seal' }), h('div', { class: 'bx-tuck' }, h('i'), h('i')))
+  const box = h('div', { class: 'bx-box', style: `--c:${BOXES[set]};--front:${url(`packs/box${set}.webp`)};--back-art:${url(`packs/back${set}.webp`)}` }, side('front'), side('back'), side('left'), side('right'), h('div', { class: 'bx floor' }, printed(), relief('box')), h('div', { class: 'bx-in' }), h('div', { class: 'bx-rim' }), ['f', 'b', 'l', 'r'].map(k => h('div', { class: 'bx-wall ' + k })), h('div', { class: 'bx-packs' }, packs.map((_, i) => h('i', { style: `--i:${i};background-image:${url(front(set))}` }))), h('div', { class: 'bx-ear l' }), h('div', { class: 'bx-ear r' }), lid)
+  const hold = h('div', { class: 'bx-hold' }, box), hint = h('p', { class: 'hint' }, 'Turn it to look around. Pull the seal in the middle up to open.'), title = h('h2', { class: 'box-title' }, SETS[set - 1].name)
+  const stage = h('div', { class: 'opening boxing', style: '--glow:#ffe9a8' }, title, hold, fx.el, hint, iconButton('close', 'Close', () => close(), 'x')); const close = layer(stage, 'full dark', () => { over = true; done() })
   box.tabIndex = 0; box.setAttribute('role', 'button'); box.setAttribute('aria-label', 'Open the box'); box.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') open() }
   let from = null, way = '', turn = -26, tip = -14
-  const pose = () => { box.style.setProperty('--ry', `${turn}deg`); box.style.setProperty('--rx', `${tip}deg`); box.style.setProperty('--lid', `${-lift * 118}deg`); box.style.setProperty('--open', lift); box.style.setProperty('--ears', Math.max(0, (lift - .3) / .7)) }; pose()
+  const faces = [['.front', 0, 0], ['.back', 180, 0], ['.left', -90, 0], ['.right', 90, 0], ['.floor', 0, -90], ['.bx-lid>i:nth-child(2)', 0, 90]].map(([q, a, b]) => [box.querySelector(q), a, b])
+  const set_ = (k, v) => box.style.setProperty(k, v), pose = () => { set_('--ry', `${turn}deg`); set_('--rx', `${tip}deg`); for (const [f, a, b] of faces) shine(f, turn, tip, a, b) }
+  /** How far the box is open, 0 to 1. First the seal comes off the front, then the lid swings up on its back edge. The
+      flap hangs straight down, so it slides up along the inside of the front, and only unfolds once it is clear of it. */
+  const TUCK = .5, ANGLE = 116
+  function bend(o) {
+    lift = o; const peel = Math.min(1, o / .2), a = Math.max(0, (o - .16) / .84) * ANGLE, rad = a * Math.PI / 180, free = Math.asin(TUCK) * 180 / Math.PI + 4
+    const fold = a <= free ? 90 + a : (90 + free) + (10 - 90 - free) * Math.min(1, (a - free) / (ANGLE - free)) ** .8
+    set_('--seal', `${-90 + peel * 78}deg`); set_('--lid', `${a}deg`); set_('--tuck', `${-fold}deg`); return rad
+  }
+  const ears = k => set_('--ears', `${90 - k * 156}deg`)
+  pose(); bend(0); ears(0)
   stage.addEventListener('pointerdown', e => { if (state_ === 'shut' && !from && !e.target.closest('button')) { from = [e.clientX, e.clientY, turn, tip, e.pointerId]; way = '' } })
-  // The first movement decides: straight up lifts the lid, anything else turns the box, and it stays how it is left.
+  // The first movement decides: straight up pulls the seal, anything else turns the box, and it stays how it is left.
   stage.addEventListener('pointermove', e => {
     if (!from || state_ !== 'shut' || e.pointerId !== from[4]) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]
-    if (!way) { if (Math.hypot(dx, dy) < 9) return; way = -dy > Math.abs(dx) * 1.5 ? 'open' : 'turn'; box.classList.add('now'); hint.classList.add('gone') }
+    if (!way) { if (Math.hypot(dx, dy) < 9) return; way = -dy > Math.abs(dx) * 1.5 ? 'open' : 'turn'; box.classList.add('now'); hint.classList.add('gone'); if (way === 'open') glide(260, k => { if (state_ === 'shut') { const to = Math.round(from?.[2] / 360 || turn / 360) * 360 - 14; turn = turn + (to - turn) * k; tip = tip + (-24 - tip) * k; pose() } }) }
     if (way === 'turn') { turn = from[2] + dx * .6; tip = Math.max(-80, Math.min(80, from[3] - dy * .4)); return pose() }
-    const was = lift; lift = Math.max(0, Math.min(1, (-dy - 14) / 200)); if (Math.floor(lift * 10) > Math.floor(was * 10)) { sfx.crackle(); buzz(6); const b = lid.getBoundingClientRect(); fx.burst(b.left + b.width / 2, b.top + b.height / 2, 3, ['#fff', BOXES[set]], 3, 3) } pose(); if (lift > .6) open()
+    const was = lift; bend(Math.max(0, Math.min(.62, (-dy - 12) / 260))); if (Math.floor(lift * 14) > Math.floor(was * 14)) { sfx.crackle(); buzz(6) } if (was < .2 && lift >= .2) { sfx.press(); buzz(18) } if (lift > .5) open()
   })
-  const drop = e => { if (!from || e.pointerId !== from[4]) return; from = null; if (state_ !== 'shut') return; box.classList.remove('now'); if (lift) { lift = 0; sfx.press() } pose(); hint.classList.remove('gone') }
+  const drop = e => { if (!from || e.pointerId !== from[4]) return; from = null; if (state_ !== 'shut') return; box.classList.remove('now'); if (lift) { const l = lift; sfx.press(); glide(260, k => { if (state_ === 'shut' && !from) bend(l * (1 - k)) }) } hint.classList.remove('gone') }
   stage.addEventListener('pointerup', drop); stage.addEventListener('pointercancel', drop)
   async function open() {
-    if (state_ !== 'shut') return; state_ = 'opening'; from = null; box.classList.remove('now'); hint.classList.add('gone'); sfx.rip(); buzz(40)
-    // The lid swings back and we lean over to look inside, where the ten packs stand in a row.
-    lift = 1; turn = Math.round(turn / 360) * 360; tip = -40; pose(); await wait(650); if (over) return; sfx.good(); box.classList.add('lift'); sfx.slide(); buzz(20); await wait(520); if (over) return
-    // The packs fly out one at a time, front to back: up out of the box, then over to their place. A tap hurries them.
-    draw(); grid.classList.add('live'); stage.classList.add('dealing'); const tiles = [...grid.children], inside = [...box.querySelectorAll('.bx-packs i')]; for (const g of tiles) g.style.visibility = 'hidden'
-    let quick = false; const rush = () => { quick = true }; stage.addEventListener('pointerdown', rush); await wait(420); if (over) return
+    if (state_ !== 'shut') return; state_ = 'opening'; from = null; box.classList.remove('now'); hint.classList.add('gone'); sfx.slide(); buzz(30)
+    const l = lift, t = turn, p = tip, to = Math.round(turn / 360) * 360; await glide(520, k => { bend(l + (1 - l) * k); turn = t + (to - t) * k; tip = p + (-34 - p) * k; pose() }); if (over) return
+    sfx.crackle(); await glide(300, k => ears(k)); if (over) return; sfx.good(); await wait(160); if (over) return
+    // Ten packs shoot up one after the other. The camera goes up with them, so the box sinks out of the picture, and
+    // they gather in front of you, one behind the other.
+    const next = opening(set, () => {}, { series: packs.map((pulled, i) => ({ pulled, fresh: news[i] })), again: () => { boxScene(set, done) } }), inside = [...box.querySelectorAll('.bx-packs i')], N = packs.length
+    title.classList.add('gone'); hold.animate([{ transform: 'none' }, { transform: 'translateY(12vh)', offset: .3, easing: 'ease-in' }, { transform: 'translateY(115vh)' }], { duration: still() ? 1 : 1750, fill: 'forwards', easing: 'ease-in-out' })
     const fly = async i => {
-      const p = inside[i], g = tiles[i]; p.classList.add('up'); sfx.slide(); buzz(10); await wait(quick ? 90 : 270); if (over) return
-      const a = p.getBoundingClientRect(), q = g.getBoundingClientRect(); p.style.visibility = 'hidden'; g.style.visibility = ''; g.style.zIndex = 40 - i; g.style.transition = 'none'
-      const from = `translate(${a.left + a.width / 2 - q.left - q.width / 2}px,${a.top + a.height / 2 - q.top - q.height / 2}px) scale(${a.width / q.width})`, turn_ = (i % 2 ? 1 : -1) * 7
-      if (!still()) await g.animate([{ transform: from }, { transform: `translate(${(a.left + a.width / 2 - q.left - q.width / 2) * .45}px,${(a.top - q.top) * .35 - 40}px) scale(1.28) rotate(${turn_}deg)`, offset: .5, easing: 'ease-in' }, { transform: 'none' }], { duration: quick ? 220 : 430, easing: 'cubic-bezier(.3,.7,.4,1)' }).finished.catch(() => {})
-      if (over) return; g.style.zIndex = ''; sfx.tick(); const m = g.getBoundingClientRect(); fx.burst(m.left + m.width / 2, m.top + m.height / 2, 5, ['#ffe9a8', '#fff', BOXES[set]], 4, 4)
+      const p = inside[i], g = next.packs[N - 1 - i]; sfx.slide(); buzz(8)
+      if (!still()) { await p.animate([{ transform: getComputedStyle(p).transform }, { transform: `translateY(-104%) ${getComputedStyle(p).transform}` }], { duration: 210, fill: 'forwards', easing: 'cubic-bezier(.5,0,.8,.6)' }).finished.catch(() => {}); if (over || next.over()) return }
+      const a = p.getBoundingClientRect(), q = g.getBoundingClientRect(), own = getComputedStyle(g).transform; p.style.visibility = 'hidden'; g.style.visibility = ''; if (still()) return
+      const x = a.left + a.width / 2 - q.left - q.width / 2, y = a.top + a.height / 2 - q.top - q.height / 2, k = a.width / q.width, lean = (i % 2 ? 1 : -1) * 6, base = own === 'none' ? '' : own
+      await g.animate([{ transform: `translate(${x}px,${y}px) ${base} scale(${k})` }, { transform: `translate(${x * .4}px,${-q.height * .34}px) ${base} scale(${(k + 1) / 2}) rotate(${lean}deg)`, offset: .55, easing: 'ease-in-out' }, { transform: `${base || 'none'}` }], { duration: 560, easing: 'cubic-bezier(.2,.8,.5,1)' }).finished.catch(() => {}); if (!next.over()) sfx.tick()
     }
-    const all_ = []; for (let i = 0; i < tiles.length; i++) { all_.push(fly(i)); await wait(quick ? 60 : 230); if (over) return } await Promise.all(all_); stage.removeEventListener('pointerdown', rush); if (over) return
-    stage.classList.add('dealt'); buzz(30); sfx.good(); await wait(260); if (over) return; state_ = 'packs'; foot.classList.add('live')
-  }
-  function draw() {
-    grid.replaceChildren(...packs.map((p, i) => { const got = opened.has(i), best = p.at(-1); return h('button', { class: 'box-pack' + (got ? ' got r' + best.rarity : ''), 'aria-label': got ? `Pack ${i + 1}: ${best.name}, ${best.rarity}` : `Open pack ${i + 1}`, onclick: () => { if (state_ !== 'packs') return; if (got) return view(best, [...p].reverse()); opening(set, draw, { pulled: p, fresh: news[i], done: () => opened.add(i), label: `Pack ${opened.size + 1} of ${BOX}` }) } }, h('img', { src: got ? thumb(best.id) : front(set), alt: '' }), got && h('span', {}, best.rarity)) }))
-    const left = BOX - opened.size; title.textContent = left === BOX || !left ? SETS[set - 1].name : `${left} ${left === 1 ? 'pack' : 'packs'} left`
-    foot.replaceChildren(...(left ? [button(left === BOX ? 'Open all 10' : 'Open the rest', () => all()), button('Next pack', () => grid.children[packs.findIndex((_, i) => !opened.has(i))].click(), 'main')] : [button('See all 50 cards', () => all()), button('Done', () => close(), 'main')]))
-  }
-  function all() {
-    packs.forEach((_, i) => opened.add(i)); sfx.rare('UR'); buzz(80); over = true; const order = ['SE', 'UR', 'SR', 'R', 'N'], list = packs.flatMap((p, i) => p.map((c, k) => ({ c, isNew: news[i][k] }))).sort((a, b) => order.indexOf(a.c.rarity) - order.indexOf(b.c.rarity) || a.c.no - b.c.no)
-    stage.className = 'opening summary boxed'; stage.replaceChildren(h('div', { class: 'sum' }, h('h2', {}, SETS[set - 1].name), h('p', {}, order.map(r => [r, list.filter(x => x.c.rarity === r).length]).filter(x => x[1]).map(([r, n]) => `${n} ${r}`).join(', ')), h('div', { class: 'pulls' }, list.map(({ c, isNew }, i) => h('button', { class: 'pull r' + c.rarity, style: `--d:${Math.min(i, 14) * 40}ms`, 'aria-label': `${c.name}, ${c.rarity}`, onclick: () => view(c, list.map(x => x.c)) }, h('img', { src: thumb(c.id), alt: '', loading: 'lazy' }), h('span', {}, c.rarity), isNew && h('em', {}, 'New')))), h('div', { class: 'row' }, button('Done', () => close()), button('Open another box', () => { close(); boxScene(set, done) }, 'main'))))
+    const all = []; for (let i = 0; i < N; i++) { all.push(fly(i)); await wait(130); if (over) return } await Promise.all(all); if (over || next.over()) return close(); next.ready(); over = true; close()
   }
 }
 
-/** One pack. inBox brings cards that were already drawn, for a pack from a box. */
-function opening(set, done, inBox) {
-  const pulled = inBox?.pulled || openPack(set, cards), best = pulled.at(-1).rarity, fresh = inBox?.fresh || record(set, [pulled])[0]
-  pulled.forEach(c => image(full(c.id)).catch(() => {}))
-  const [glow, glowRgb] = LIGHT[best], fx = sparks(), wrap = pack(set), hint = h('p', { class: 'hint' }, 'Swipe across the pack to tear it open'), trail = h('div', { class: 'trail' }), light = h('div', { class: 'leak' }), bg = h('div', { class: 'reveal-bg' }), label = h('div', { class: 'pull-label', 'aria-live': 'polite' })
-  const holder = h('div', { class: 'pack-hold' }, light, wrap, trail)
-  const skip = h('button', { class: 'skip', onclick: () => finish() }, 'Skip')
-  const stage = h('div', { class: 'opening', style: `--glow:${glow}` }, bg, h('div', { class: 'rays' }), holder, fx.el, label, hint, skip, iconButton('close', 'Close', () => close(), 'x'))
-  let foil, under, over = false; const quit = () => { foil?.end(); under?.end(); foil = under = null }, close = layer(stage, 'full dark', () => { over = true; quit(); inBox?.done(); done() })
+/** One pack, or the ten of a box: then all ten stand one behind the other, one tear opens every one of them, and their
+    cards come five at a time. from = { series: [{ pulled, fresh }], again }. */
+function opening(set, done, from) {
+  const series = from?.series || (() => { const p = openPack(set, cards); return [{ pulled: p, fresh: record(set, [p])[0] }] })(), many = series.length > 1, order = ['N', 'R', 'SR', 'UR', 'SE']; let turn_ = 0
+  let { pulled, fresh } = series[0]; const best = series.map(x => x.pulled.at(-1).rarity).sort((a, b) => order.indexOf(b) - order.indexOf(a))[0]
+  const soon = k => series[k]?.pulled.forEach(c => image(full(c.id)).catch(() => {})); soon(0)
+  const [glow, glowRgb] = LIGHT[best], fx = sparks(), wrap = pack(set), crew = series.slice(1).map((_, i) => { const p = pack(set); p.classList.add('behind'); p.style.setProperty('--k', i + 1); return p }), hint = h('p', { class: 'hint' }, many ? 'Swipe across to tear all 10 open' : 'Swipe across the pack to tear it open'), trail = h('div', { class: 'trail' }), light = h('div', { class: 'leak' }), bg = h('div', { class: 'reveal-bg' }), label = h('div', { class: 'pull-label', 'aria-live': 'polite' })
+  let holder = h('div', { class: 'pack-hold' + (many ? ' many' : '') }, light, [...crew].reverse(), wrap, trail)
+  const skip = h('button', { class: 'skip', onclick: () => finish() }, many ? 'All results' : 'Skip'), count = h('div', { class: 'pack-count' })
+  const stage = h('div', { class: 'opening', style: `--glow:${glow}` }, bg, h('div', { class: 'rays' }), holder, fx.el, label, hint, skip, count, iconButton('close', 'Close', () => close(), 'x'))
+  let foil, under, over = false; const quit = () => { foil?.end(); under?.end(); foil = under = null }, close = layer(stage, 'full dark' + (many ? ' through' : ''), () => { over = true; quit(); done() })
 
   // Tearing. The finger draws the tear: it starts at whichever edge is nearest, goes where the finger goes,
   // and the piece on the shorter side folds back from the paper that still holds.
@@ -121,12 +132,13 @@ function opening(set, done, inBox) {
   /** The piece coming loose while the tear is still going: back to the edge straight from the tip. */
   function loose() { const [x, y] = path.at(-1), s = path[0]; const hinge = start === 'left' || start === 'right' ? [x, s[1] < .5 ? 0 : 1] : [s[0] < .5 ? 0 : 1, y], corner = start === 'left' || start === 'right' ? [start === 'left' ? 0 : 1, hinge[1]] : [hinge[0], start === 'top' ? 0 : 1]; return { piece: [...path, hinge, corner], hinge } }
   // Everything torn off so far, and the tear in progress, are cut out of the pack by clip paths that chain together.
-  const holes = [], rims = [], uid = 'c' + Math.random().toString(36).slice(2, 8), clips = h('div', { class: 'clips' }); wrap.append(clips)
+  const holes = [], rims = [], uid = 'c' + Math.random().toString(36).slice(2, 8), clips = h('div', { class: 'clips' }); stage.append(clips)
+  const bodies = [wrap, ...crew].map(p => p.querySelector('.pack-body')), flaps = [wrap, ...crew].map(p => p.querySelector('.pack-flap'))
   const dOf = p => 'M' + p.map(([x, y]) => `${x.toFixed(4)} ${y.toFixed(4)}`).join('L') + 'Z', ALL = 'M0 0H1V1H0Z', lineOf = p => p.map(([x, y], i) => `${i ? 'L' : 'M'}${x * 100} ${y * 198}`).join('')
   function show(piece) {
     const cuts = holes.map((q, i) => `<clipPath id="${uid}h${i}" clipPathUnits="objectBoundingBox"${i ? ` clip-path="url(#${uid}h${i - 1})"` : ''}><path d="${ALL}${dOf(q)}" clip-rule="evenodd"/></clipPath>`).join(''), rest = holes.length ? ` clip-path="url(#${uid}h${holes.length - 1})"` : ''
     clips.innerHTML = `<svg width="0" height="0">${cuts}<clipPath id="${uid}b" clipPathUnits="objectBoundingBox"${rest}><path d="${ALL}${piece ? dOf(piece) : ''}" clip-rule="evenodd"/></clipPath>${piece ? `<clipPath id="${uid}f" clipPathUnits="objectBoundingBox"${rest}><path d="${dOf(piece)}"/></clipPath>` : ''}</svg>`
-    body.style.clipPath = `url(#${uid}b)`; flap.hidden = !piece; if (piece) flap.style.clipPath = glowEl.style.clipPath = `url(#${uid}f)`; glowEl.style.opacity = piece ? 1 : 0
+    for (const b of bodies) b.style.clipPath = `url(#${uid}b)`; for (const f of flaps) { f.hidden = !piece; if (piece) f.style.clipPath = `url(#${uid}f)` } if (piece) glowEl.style.clipPath = `url(#${uid}f)`; glowEl.style.opacity = piece ? 1 : 0
     // A bright rim of bare paper along both sides of the tear.
     const line = piece ? lineOf(path) : ''; edge.innerHTML = `<svg viewBox="0 0 100 198">${rims.map(l => `<path d="${l}" stroke="#fff" stroke-width=".9" opacity=".8"/>`).join('')}${line && `<path d="${line}" stroke="${glow}" stroke-width="5" opacity=".55" style="filter:blur(2px)"/><path d="${line}" stroke="#fff" stroke-width="1.1"/>`}</svg>`
   }
@@ -136,12 +148,13 @@ function opening(set, done, inBox) {
   const at = e => { const b = wrap.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height] }
   /** How far across the pack a point is, from the edge where the tear began. */
   const far = q => ({ left: q[0], right: 1 - q[0], top: q[1], bottom: 1 - q[1] })[start]
-  const whole = () => { path = null; last = 0; flap.style.transition = flap.style.transform = ''; flap.style.opacity = 1; show(); light.style.opacity = 0; hint.classList.remove('gone') }
+  const whole = () => { path = null; last = 0; for (const f of flaps) { f.style.transition = f.style.transform = ''; f.style.opacity = 1 } show(); light.style.opacity = 0; hint.classList.remove('gone') }
   /** Draws the tear as it is now, however long or short. */
   function fold() {
     const q = path.at(-1), { piece, hinge } = loose(); show(piece); const gone = far(q), flat = start === 'left' || start === 'right', up = path[0][flat ? 1 : 0] < .5, turn = Math.min(1, gone * 1.25)
     flap.style.transformOrigin = `${(q[0] + hinge[0]) * 50}% ${(q[1] + hinge[1]) * 50}%`
     flap.style.transform = flat ? `perspective(900px) rotateY(${(start === 'left' ? 1 : -1) * turn * 46}deg) rotateZ(${(start === 'left' ? 1 : -1) * (up ? 1 : -1) * turn * 15}deg)` : `perspective(900px) rotateX(${(start === 'top' ? -1 : 1) * turn * 40}deg) rotateZ(${(start === 'top' ? 1 : -1) * (up ? -1 : 1) * turn * 11}deg)`
+    for (const f of flaps.slice(1)) { f.style.transformOrigin = flap.style.transformOrigin; f.style.transform = flap.style.transform }
     const b = wrap.getBoundingClientRect(), o = holder.getBoundingClientRect(); light.style.opacity = gone * .9; light.style.left = `${b.left - o.left + q[0] * b.width}px`; light.style.top = `${b.top - o.top + q[1] * b.height}px`; return gone
   }
   let away = [0, -1], piecesOff = false
@@ -188,21 +201,23 @@ function opening(set, done, inBox) {
     show(piece); const mid = piece.reduce((a, p) => [a[0] + p[0] / piece.length, a[1] + p[1] / piece.length], [0, 0]), go_ = [mid[0] - .5, mid[1] - .5], len = Math.hypot(...go_) || 1, b = wrap.getBoundingClientRect(), centre = path[path.length >> 1]
     holes.push(piece); rims.push(lineOf(path)); const open = roomy(); if (open) { ripped = true; stage.classList.add('torn') }
     flap.style.transition = 'transform .6s cubic-bezier(.25,.3,.7,1),opacity .4s .2s'; flap.style.transformOrigin = `${mid[0] * 100}% ${mid[1] * 100}%`; void flap.offsetWidth; flap.style.transform = `perspective(900px) translate(${go_[0] / len * 95}vw,${go_[1] / len * 62}vh) rotateX(${go_[1] * 90}deg) rotateZ(${(go_[0] || .3) * 90}deg)`; flap.style.opacity = 0; glowEl.style.opacity = 0
+    // In a box of ten every torn strip flies off at once, each a little after the one in front.
+    flaps.slice(1).forEach((f, i) => { f.style.transition = `transform .6s ${i * 26}ms cubic-bezier(.25,.3,.7,1),opacity .3s ${240 + i * 26}ms`; f.style.transformOrigin = flap.style.transformOrigin; void f.offsetWidth; f.style.transform = flap.style.transform.replace(/translate\([^)]*\)/, `translate(${go_[0] / len * 95 + (i % 2 ? 1 : -1) * (8 + i * 5)}vw,${go_[1] / len * (62 - i * 3)}vh)`); f.style.opacity = 0 })
     if (!open) {
       // Only a corner is off, so the cards are still stuck inside.
       fx.burst(b.left + centre[0] * b.width, b.top + centre[1] * b.height, 10, [glow, '#fff'], 5, 4); light.style.opacity = 0; await wait(560); if (over) return; path = null; last = 0; piecesOff = false; whole(); hint.textContent = 'Not open enough yet. Tear off more.'; return
     }
     // Which way the cards come out: through the side that is open.
     away = Math.abs(go_[1]) * RATIO >= Math.abs(go_[0]) ? [0, Math.sign(go_[1]) || -1] : [Math.sign(go_[0]), 0]
-    fx.burst(b.left + centre[0] * b.width, b.top + centre[1] * b.height, best === 'SR' ? 40 : 90, best === 'SE' ? rainbow : [glow, '#fff'], 11); go()
+    fx.burst(b.left + centre[0] * b.width, b.top + centre[1] * b.height, best === 'SR' ? 40 : 90, best === 'SE' ? rainbow : [glow, '#fff'], 11); if (many) { await wait(620); if (over) return } go()
   }
   // The cards. The first slides out of the pack by itself. Dragging slowly only shifts it a little, so the borders of
   // the cards behind show; a quick swipe sends it off and the next one is there. Only the last can be turned.
   const RARE = ['SR', 'UR', 'SE'], SIZE = .74
   async function go() {
-    let n = 0, busy = true
+    let n = 0, busy = true; count.textContent = many ? `Pack ${turn_ + 1} of ${series.length}` : ''; soon(turn_ + 1)
     const make = () => { const f = new FoilCard({ size: SIZE, zoom: false, onDrag: (dx, dy, e) => pull(f, dx, dy, e), onPinch: () => { if (f !== foil) return; if (foil.Z <= 1.05) settle(); foil.glide = .45 }, onZoom: big => { stage.classList.toggle('zoomed', big); if (big) hint.classList.add('gone') } }); f.fixed = true; f.idle = false; f.glide = .16; f.onFrame = () => { if (f === foil && !busy) peek.style.transform = `perspective(${sr.height * 2.3}px) rotateY(${f.ry}rad) rotateX(${-f.rx}rad)` }; f.el.setAttribute('aria-label', 'Card'); f.el.addEventListener('pointerup', () => drop(f)); f.el.addEventListener('pointercancel', () => drop(f)); return f }
-    foil = make(); const peek = h('div', { class: 'peek' }), reveal = h('div', { class: 'reveal behind' }, peek, foil.el), sr = stage.getBoundingClientRect(), pr = wrap.getBoundingClientRect(); stage.insertBefore(reveal, holder)
+    foil = make(); const peek = h('div', { class: 'peek' }), reveal = h('div', { class: 'reveal behind' }, peek, foil.el), sr = stage.getBoundingClientRect(), pr = holder.querySelector('.pack:not(.behind)').getBoundingClientRect(); stage.insertBefore(reveal, holder)
     const cardH = sr.height * Math.min(1, sr.width / sr.height / .7157) * SIZE, cardW = cardH * .7157; Object.assign(peek.style, { width: `${cardW}px`, height: `${cardH}px` }); foil.el.style.zIndex = 11
     const tag = () => { const c = pulled[n]; label.replaceChildren(h('b', {}, c.name), h('span', { class: 'r' + c.rarity }, c.rarity), ...(fresh[n] ? [h('em', {}, 'New')] : []), iconButton('info', `What ${c.name} does`, () => explain(c))); label.classList.add('in') }
     /** Gets the next card ready, out of sight, and the borders of all that are left. */
@@ -225,10 +240,14 @@ function opening(set, done, inBox) {
       if (rare) shine(c); await wait(rare ? 620 : 210); if (over) return; if (n < pulled.length - 1) lay(); else gone.el.style.visibility = 'hidden'; arrive()
     }
     /** The last card goes the same way: a quick swipe and we are done with this pack. */
-    async function leave(dir) { busy = true; foil.canZoom = false; foil.fixed = true; foil.glide = .19; foil.X = dir[0] * 2.6; foil.Y = -dir[1] * 2.6; foil.rz = -dir[0] * .4; label.classList.remove('in'); hint.classList.add('gone'); sfx.slide(); buzz(8); await wait(240); finish() }
+    async function leave(dir) { busy = true; foil.canZoom = false; foil.fixed = true; foil.glide = .19; foil.X = dir[0] * 2.6; foil.Y = -dir[1] * 2.6; foil.rz = -dir[0] * .4; label.classList.remove('in'); hint.classList.add('gone'); sfx.slide(); buzz(8); await wait(240); if (over) return; turn_ + 1 < series.length ? another() : finish() }
+    /** The next pack of the box, already torn open, comes up and gives its cards. */
+    async function another() {
+      removeEventListener('keydown', stage.keys); foil?.end(); under?.end(); foil = under = null; reveal.remove(); turn_++; ({ pulled, fresh } = series[turn_]); stage.className = 'opening torn'; bg.style.backgroundImage = ''; const p = crew[turn_ - 1]; p.classList.remove('behind'); p.querySelector('.pack-flap').remove(); holder = h('div', { class: 'pack-hold rise' }, p); stage.insertBefore(holder, fx.el); sfx.slide(); await wait(260); if (!over) go()
+    }
     function arrive() {
       const c = pulled[n], end = n === pulled.length - 1; tag(); if (c.rarity === 'R') { foil.flash = .3; fx.burst(innerWidth / 2, innerHeight / 2, 12, [LIGHT.R[0], '#fff'], 6, 5); sfx.good() }
-      if (end) { foil.fixed = false; foil.idle = true; hint.textContent = 'Drag slowly to turn it. Swipe it away to go on.'; stage.classList.add('last'); skip.textContent = inBox ? 'Back to the box' : 'Results' } else hint.textContent = 'Swipe to the next card'
+      if (end) { foil.fixed = false; foil.idle = true; hint.textContent = many && turn_ + 1 < series.length ? 'Swipe it away for the next pack' : 'Drag slowly to turn it. Swipe it away to go on.'; stage.classList.add('last'); if (!many) skip.textContent = 'Results' } else hint.textContent = 'Swipe to the next card'
       busy = false; foil.canZoom = true; hint.classList.remove('gone')
     }
     /** The good card: it swings into place while a white glare wipes across it, and the light comes up behind. */
@@ -241,12 +260,17 @@ function opening(set, done, inBox) {
     foil.x = foil.X = (pr.left + pr.width / 2 - sr.left - sr.width / 2) * 2 / sr.height; foil.y = foil.Y = -(pr.top + pr.height / 2 - sr.top - sr.height / 2) * 2 / sr.height; foil.z = foil.Z = pr.width * .86 / cardW
     await Promise.all([foil.show(pulled[0]), wait(430)]); if (over) return
     stage.classList.add('out'); holder.style.transform = `translate(${-away[0] * 110}vw,${-away[1] * 100}vh)`; sfx.slide(); foil.glide = .085; foil.X = away[0] * .1; foil.Y = -away[1] * .16; await wait(300); if (over) return; foil.X = foil.Y = 0; foil.Z = 1; foil.glide = .13; await wait(400); if (over) return
-    holder.remove(); reveal.classList.remove('behind'); under = make(); under.el.style.visibility = 'hidden'; reveal.append(under.el); lay(); arrive()
+    if (turn_ === 0) for (const p of crew) p.remove(); holder.remove(); reveal.classList.remove('behind'); under = make(); under.el.style.visibility = 'hidden'; reveal.append(under.el); lay(); arrive()
     addEventListener('keydown', stage.keys = e => { if (over) return removeEventListener('keydown', stage.keys); if (e.key === 'ArrowRight' || e.key === ' ') next() })
   }
   function finish() {
-    if (over) return; over = true; quit(); if (inBox) return close(); stage.className = 'opening summary'; const again = () => { close(); opening(set, done) }
-    stage.replaceChildren(bg, h('div', { class: 'sum' }, h('h2', {}, SETS[set - 1].name), h('div', { class: 'pulls' }, pulled.map((c, i) => h('button', { class: 'pull r' + c.rarity, style: `--d:${i * 70}ms`, 'aria-label': `${c.name}, ${c.rarity}`, onclick: () => view(c, pulled) }, h('img', { src: thumb(c.id), alt: '' }), h('span', {}, c.rarity), fresh[i] && h('em', {}, 'New')))), h('div', { class: 'row' }, button('Done', () => close()), button('Open another', again, 'main'))))
-    bg.style.backgroundImage = `url(${full(pulled.at(-1).id)})`; bg.style.opacity = .35
+    if (over) return; over = true; quit(); stage.className = 'opening summary' + (many ? ' boxed' : ''); const everything = series.flatMap(x => x.pulled)
+    const card_ = (c, isNew, i) => h('button', { class: 'pull r' + c.rarity, style: `--d:${Math.min(i, 14) * (many ? 40 : 70)}ms`, 'aria-label': `${c.name}, ${c.rarity}`, onclick: () => view(c, everything) }, h('img', { src: thumb(c.id), alt: '', loading: many ? 'lazy' : 'eager' }), h('span', {}, c.rarity), isNew && h('em', {}, 'New'))
+    const row = h('div', { class: 'row' }, button('Done', () => close()), button(many ? 'Open another box' : 'Open another', () => { close(); from?.again ? from.again() : opening(set, done) }, 'main'))
+    // Like the results of ten packs in Pokémon TCG Pocket: one group for each pack.
+    stage.replaceChildren(bg, h('div', { class: 'sum' }, h('h2', {}, SETS[set - 1].name), many ? [h('p', {}, ['SE', 'UR', 'SR', 'R', 'N'].map(r => [r, everything.filter(c => c.rarity === r).length]).filter(x => x[1]).map(([r, n]) => `${n} ${r}`).join(', ')), series.map((x, k) => h('section', { class: 'of-pack' }, h('h3', {}, `Pack ${k + 1}`), h('div', { class: 'pulls' }, x.pulled.map((c, i) => card_(c, x.fresh[i], k * 5 + i)))))] : h('div', { class: 'pulls' }, pulled.map((c, i) => card_(c, fresh[i], i))), row))
+    bg.style.backgroundImage = `url(${full(everything.reduce((a, c) => order.indexOf(c.rarity) >= order.indexOf(a.rarity) ? c : a).id)})`; bg.style.opacity = .35
   }
+  if (many) { stage.classList.add('coming'); for (const p of [wrap, ...crew]) p.style.visibility = 'hidden' }
+  return { packs: [wrap, ...crew], over: () => over, ready: () => { stage.classList.remove('coming'); close.layer?.classList.remove('through'); stage.closest('.through')?.classList.remove('through') } }
 }
