@@ -19,7 +19,7 @@ export function clean(raw) {
   // Version 1 followed the time of day unless told otherwise. Dark is the default now.
   if (raw && (raw.v || 1) < 2) { s.theme = raw.theme === 'day' ? 'light' : 'dark'; }
   if (raw && (raw.v || 1) < 4) s.free = false // The official rule became the default.
-  if (!['orbit', 'stars', '2d', '3d', 'live'].includes(s.view)) s.view = 'orbit' // Also for the views that are gone.
+  if (!['orbit', 'stars', 'paper', '2d', '3d', 'live'].includes(s.view)) s.view = 'orbit' // Also for the views that are gone.
   if (!['slow', 'auto', 'fast', 'step'].includes(s.pace)) s.pace = 'auto'
   s.v = 6; delete s.record // Wins and losses are not kept.
   s.name = String(s.name || '').slice(0, 16)
