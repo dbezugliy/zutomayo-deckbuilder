@@ -7,7 +7,7 @@ const MOST = 20
 const when = at => new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 export function saveReplay(rec, turn) {
   askText('Save a replay', '', 'Save', note => {
-    const r = { at: Date.now(), turn, note: note.trim().slice(0, 500), rec }; state.replays.unshift(r); state.replays.length = Math.min(MOST, state.replays.length); save(); setTimeout(() => replaySheet(r), 0)
+    const r = { at: Date.now(), turn, note: note.trim().slice(0, 4000), rec }; state.replays.unshift(r); state.replays.length = Math.min(MOST, state.replays.length); save(); setTimeout(() => replaySheet(r), 0)
   }, { many: true, hint: 'What looked wrong? You can leave this empty.', empty: true })
 }
 /** again() is called when the list may have changed. watch() plays it, where that is possible. */
