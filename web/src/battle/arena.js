@@ -13,7 +13,7 @@ import { flipCoin } from './coin.js'
 import { rulebook } from '../rulebook.js'
 import { record, newTurn, noteAnswer, upToNow } from './replay.js'
 import { saveReplay } from './replays.js'
-import { plan, hours, hpBar, ground, sky, twoAttacks } from './simple.js'
+import { plan, hours, hpBar, twoAttacks } from './simple.js'
 import { markSvg } from './marks.js'
 
 const view = (c, list) => open_(c, list, null, true), clone = x => JSON.parse(JSON.stringify(x))
@@ -50,26 +50,26 @@ export function arena(match, done) {
   const room = match.room, foe = room ? room.foe : watch ? watch.foe : 'CPU', person = foe !== 'CPU', the = person ? foe : 'the CPU', The = person ? foe : 'The CPU'
   const log = [], els = new Map(), hands = new Map()
   // The simple view has its own layout; the other three share the mat's.
-  let field = plan(560), clocking = false; const simple = () => ['orbit', 'stars', 'paper'].includes(state.view), pcWide = () => simple() ? field.at[0].pc.w + field.spread : 104, spot = (w, k) => simple() ? field.at[w][k] : onMatSpot(w, k)
+  let field = plan(560), clocking = false; const simple = () => state.view === 'arch' || state.view === 'paper', pcWide = () => simple() ? field.at[0].pc.w + field.spread : 104, spot = (w, k) => simple() ? field.at[w][k] : onMatSpot(w, k)
   const status = w => h('div', { class: 'status ' + (w ? 'them' : 'me') }, h('b', { class: 'who' }), h('span', { class: 'hp' }), h('span', { class: 'pow' }), h('span', { class: 'left' }))
   const disc = cls => h('div', { class: 'disc ' + cls }, [0, 1, 2, 3, 4].map(z => h('i', { style: `transform:translateZ(${z}px)` })))
   const st = [status(0), status(1)], medal = disc('medal'), ghost = h('div', { class: 'ghost', hidden: true }), hps = [disc('hpc'), disc('hpc')], atks = [0, 1].map(w => h('div', { class: 'atk ' + (w ? 'them' : 'me') }, h('b'), h('span'), twoAttacks()))
   const dialArt = h('div', { class: 'dial-art' }), zone = (w, k, label) => { const s = spot(w, k), wide = k === 'pc' ? 104 : s.w; return h('button', { class: 'zone', 'data-w': w, 'data-k': k, 'aria-label': `${w ? `${foe}'s` : 'Your'} ${label}`, style: `left:${w && k === 'pc' ? MW - 6.5 - 104 : s.x}px;top:${s.y}px;width:${wide}px;height:${s.h}px`, onclick: () => !cam.moved && (k === 'ab' || k === 'pc') && pile(w, k) }) }
   const glow = h('div', { class: 'glow-spot', hidden: true })
-  const zones = [0, 1].flatMap(w => [zone(w, 'ab', 'Abyss'), zone(w, 'pc', 'Power Charger'), zone(w, 'deck', 'deck')]), slots = [0, 1].flatMap(w => ['bz', 'a', 'b', 'c', 'ab', 'pc', 'deck'].map(k => { const s = h('div', { class: `sp-slot k-${k} w${w}` }, k.length === 1 ? k.toUpperCase() : ''); s.w = w; s.k = k; return s })), day_ = hours(), bars = [hpBar(0), hpBar(1)], floor = ground(), curtain = h('div', { class: 'pp-curtain', 'aria-hidden': 'true' }, h('i'), h('i')), tags = [0, 1].flatMap(w => ['pc', 'ab', 'deck'].map(k => { const t = h('div', { class: 'sp-tag' }); t.w = w; t.k = k; return t }))
+  const zones = [0, 1].flatMap(w => [zone(w, 'ab', 'Abyss'), zone(w, 'pc', 'Power Charger'), zone(w, 'deck', 'deck')]), slots = [0, 1].flatMap(w => ['bz', 'a', 'b', 'c', 'ab', 'pc', 'deck'].map(k => { const s = h('div', { class: `sp-slot k-${k} w${w}` }, k.length === 1 ? k.toUpperCase() : ''); s.w = w; s.k = k; return s })), day_ = hours(), bars = [hpBar(0), hpBar(1)], curtain = h('div', { class: 'pp-curtain', 'aria-hidden': 'true' }, h('i'), h('i')), tags = [0, 1].flatMap(w => ['pc', 'ab', 'deck'].map(k => { const t = h('div', { class: 'sp-tag' }); t.w = w; t.k = k; return t }))
   /** Puts the fixed parts where the present view wants them. */
   function seat() {
     const set = (n, s, wide = s.w, hh = s.h) => Object.assign(n.style, { left: s.x + 'px', top: s.y + 'px', width: wide + 'px', height: hh + 'px' })
     for (const z of zones) { const w = +z.dataset.w, k = z.dataset.k, s = spot(w, k); set(z, k === 'pc' && w ? { ...s, x: s.x + s.w - pcWide() } : s, k === 'pc' ? pcWide() : s.w) }
-    const on = simple(); mat.style.width = mat.style.height = ''; for (const w of [0, 1]) Object.assign(atks[w].style, on ? { left: `${field.atk[w].x - 38}px`, top: `${field.atk[w].y}px`, height: `${field.tall}px` } : { left: '', top: '', height: '' }); if (!on) return
-    mat.style.height = field.H + 'px'; for (const s of slots) set(s, spot(s.w, s.k)); bars.forEach((b, w) => { b.skin(state.view); b.el.style.left = field.hp[w].x + 'px'; b.el.style.top = field.hp[w].y + 'px'; b.size(field.hp[w]) }); day_.skin(state.view); floor.skin(state.view, field.middle); for (const t of tags) { const s = spot(t.w, t.k); Object.assign(t.style, { left: `${s.x + s.w / 2}px`, top: `${s.y + s.h + 9}px` }) }
+    const on = simple(); mat.style.width = mat.style.height = ''; for (const w of [0, 1]) Object.assign(atks[w].style, on ? { left: `${field.atk[w].x - 38}px`, top: `${field.atk[w].y}px`, height: `${field.tall}px`, scale: field.atk[w].fit } : { left: '', top: '', height: '', scale: '' }); if (!on) return
+    mat.style.height = field.H + 'px'; for (const s of slots) set(s, spot(s.w, s.k)); bars.forEach((b, w) => { b.skin(state.view); b.el.style.left = field.hp[w].x + 'px'; b.el.style.top = field.hp[w].y + 'px'; b.size(field.hp[w]) }); day_.skin(state.view); for (const t of tags) { const s = spot(t.w, t.k); Object.assign(t.style, { left: `${s.x + s.w / 2}px`, top: `${s.y + s.h + 9}px` }) }
   }
-  const mat = h('div', { class: 'mat' }, h('div', { class: 'mat-under' }), h('div', { class: 'mat-face' }), dialArt, floor, curtain, slots, zones, day_.el, bars.map(b => b.el), tags, glow, atks, ghost, medal, hps)
+  const mat = h('div', { class: 'mat' }, h('div', { class: 'mat-under' }), h('div', { class: 'mat-face' }), dialArt, curtain, slots, zones, day_.el, bars.map(b => b.el), tags, glow, atks, ghost, medal, hps)
   const table = h('div', { class: 'table' }, mat), say = h('div', { class: 'say' }), acts = h('div', { class: 'acts' }), scrim = h('div', { class: 'scrim' }), hand = h('div', { class: 'hand' }, scrim), banner = h('div', { class: 'banner', 'aria-live': 'polite' })
   const PACES = { slow: '0.5×', auto: '1×', fast: '2×', step: 'Step' }, speed = h('button', { class: 'ib text', 'aria-label': 'Speed', onclick: () => { state.pace = { slow: 'auto', auto: 'fast', fast: 'step', step: 'slow' }[state.pace] || 'auto'; save(); pace(); toast({ slow: 'Half speed', auto: 'Normal speed', fast: 'Fast', step: 'Step by step: tap Next when you are ready' }[state.pace]) } }), pace = () => { fast = state.pace === 'fast'; slow = state.pace === 'slow'; el.classList.toggle('slow', slow); if (live) live.rate = slow ? .5 : 1; speed.textContent = PACES[state.pace] || '1×'; speed.setAttribute('aria-pressed', String(state.pace !== 'auto')); if (state.pace !== 'step') nextStep?.() }; let nextStep = null
-  const VIEWS = { orbit: 'Orbits', stars: 'Stars', paper: 'Paper', '2d': '2D', '3d': '3D', live: 'Live' }, look = v => { state.view = v; save(); cam.home(); enterLive(); place() }, flat = h('button', { class: 'ib text', 'aria-label': 'Change the view', onclick: () => { look({ orbit: 'stars', stars: 'paper', paper: '2d', '2d': '3d', '3d': 'live', live: 'orbit' }[state.view]); toast({ orbit: 'Orbits', stars: 'Star chart', paper: 'Paper theatre', '2d': 'Flat view', '3d': '3D view', live: 'Immersive view' }[state.view]) } })
+  const VIEWS = { arch: 'Arch', paper: 'Paper', '2d': '2D', '3d': '3D', live: 'Live' }, look = v => { state.view = v; save(); cam.home(); enterLive(); place() }, flat = h('button', { class: 'ib text', 'aria-label': 'Change the view', onclick: () => { look({ arch: 'paper', paper: '2d', '2d': '3d', '3d': 'live', live: 'arch' }[state.view]); toast({ arch: 'Arch view', paper: 'Paper theatre', '2d': 'Flat view', '3d': '3D view', live: 'Immersive view' }[state.view]) } })
   const bulb = iconButton('bulb', 'Hint: put out a good card', () => { if (canPlay()) picking.hint?.() }); bulb.classList.add('bulb')
-  const el = h('div', { class: 'arena', style: `--sky:${sky()}` }, h('div', { class: 'top' }, iconButton('more', 'Match menu', () => menu()), st[1], bulb, flat, speed), table, h('div', { class: 'low' }, st[0], say), hand, acts, banner)
+  const el = h('div', { class: 'arena' }, h('div', { class: 'top' }, iconButton('more', 'Match menu', () => menu()), st[1], bulb, flat, speed), table, h('div', { class: 'low' }, st[0], say), hand, acts, banner)
   const close = layer(el, 'full arena-layer', () => { gone = true; removeEventListener('resize', place); watchSize.disconnect(); live?.end(); live = null; globalThis.Native?.awake?.(false); room?.end(); done() }); el.parentNode.back = () => { menu(); return true }
   addEventListener('resize', place)
   // Whatever changes the room there is (the hand, the status bar, another view) lays the table out again.
@@ -83,7 +83,7 @@ export function arena(match, done) {
   const cam = { tilt: 37, yaw: 0, moved: false, last: 0,
     home() { this.tilt = 37; this.yaw = 0; this.aim() },
     aim() {
-      el.classList.toggle('simple', simple()); el.classList.toggle('orbits', state.view === 'orbit'); el.classList.toggle('stars', state.view === 'stars'); el.classList.toggle('paper', state.view === 'paper'); el.classList.toggle('tutor', !!state.tutor); const deep = state.view === '3d', W_ = table.clientWidth, H_ = table.clientHeight; if (!W_ || !H_) return; if (simple()) { const s = Math.min(1.15, W_ / MW), H = Math.max(360, H_ / s); if (field.H !== H) { field = plan(H); field.H = H } el.classList.remove('deep', 'live'); flat.textContent = VIEWS[state.view]; this.s = s; seat(); mat.style.transform = `translate(-50%,-50%) scale3d(${s},${s},${s})`; return }
+      el.classList.toggle('simple', simple()); el.classList.toggle('arch', state.view === 'arch'); el.classList.toggle('paper', state.view === 'paper'); el.classList.toggle('tutor', !!state.tutor); const deep = state.view === '3d', W_ = table.clientWidth, H_ = table.clientHeight; if (!W_ || !H_) return; if (simple()) { const s = Math.min(1.15, W_ / MW), H = Math.max(360, H_ / s); if (field.H !== H) { field = plan(H); field.H = H } el.classList.remove('deep', 'live'); flat.textContent = VIEWS[state.view]; this.s = s; seat(); mat.style.transform = `translate(-50%,-50%) scale3d(${s},${s},${s})`; return }
       seat(); const s = deep ? Math.min(W_ / MW * .93, H_ / 330) : Math.min((W_ - 4) / MW, (H_ - 6) / (MH + 34)); el.classList.toggle('deep', deep); flat.textContent = VIEWS[state.view]; el.classList.toggle('live', state.view === 'live')
       this.s = s; mat.style.transform = deep ? `translate(-50%,-50%) translateY(${H_ * .02}px) rotateX(${this.tilt}deg) rotateZ(${this.yaw}deg) scale3d(${s},${s},${s})` : `translate(-50%,-50%) translateY(${17 * s}px) scale3d(${s},${s},${s})`
     } }
@@ -143,15 +143,24 @@ export function arena(match, done) {
     deal(); cam.aim(); live?.resize(); for (const [u, n] of els) if (!n.seen) { n.remove(); els.delete(u) }
     paint()
   }
+  /** What the HP counters show. While they are on their way they are behind the real number. */
+  const hpAt = [100, 100], counting = [false, false]
+  function drawHp(w) { const v = hpAt[w], s = st[w].querySelector('.hp'), [x, y] = track(w, v); hps[w].style.transform = `translate3d(${x}px,${y}px,1px)`; hps[w].classList.toggle('low', v <= 30); s.textContent = `${v} HP`; s.classList.toggle('low', v <= 30); bars[w].set(v, `${w ? foe : 'You'} ${g.night === w ? '☾' : '☀'}`, g.turn > 0 && priority(g) === w) }
+  /** The counter goes from ten to ten, one hop at a time. */
+  async function countHp(w, to) {
+    const list = []; for (let v = hpAt[w]; v !== to;) { v = to < v ? Math.max(to, Math.ceil(v / 10) * 10 - 10) : Math.min(to, Math.floor(v / 10) * 10 + 10); list.push(v) }
+    const ms = Math.max(110, Math.min(260, 1500 / Math.max(1, list.length))) * (fast ? .5 : slow ? 2 : 1); el.style.setProperty('--hop', ms * .55 + 'ms'); el.classList.add('hops')
+    for (const v of list) { hpAt[w] = v; drawHp(w); if (!still()) { bars[w].hop(ms * .8); hps[w].lastChild.animate([{ scale: 1 }, { scale: 1.35 }, { scale: 1 }], { duration: ms * .8 }) } sfx.tick(); buzz(6); await new Promise(r => setTimeout(r, still() ? 0 : ms)); if (gone) return }
+  }
   function paint() {
     for (const w of [0, 1]) {
-      const p = g.p[w], s = st[w], v = attack(g, w), pow = power(g, w), poor = p.bz && pow < costOf(g, w, p.bz), [x, y] = track(w, p.hp)
-      hps[w].style.transform = `translate3d(${x}px,${y}px,1px)`; hps[w].classList.toggle('low', p.hp <= 30); s.querySelector('.hp').textContent = `${p.hp} HP`; s.querySelector('.hp').classList.toggle('low', p.hp <= 30)
+      const p = g.p[w], s = st[w], v = attack(g, w), pow = power(g, w), poor = p.bz && pow < costOf(g, w, p.bz)
+      if (!counting[w]) hpAt[w] = p.hp; drawHp(w)
       s.querySelector('.pow').textContent = `✦ ${pow}`; s.querySelector('.pow').setAttribute('aria-label', `${pow} Power`); s.querySelector('.left').textContent = `Deck ${p.deck.length}`; s.classList.toggle('first', g.turn > 0 && priority(g) === w); s.querySelector('.who').textContent = `${w ? foe : 'You'} ${g.night === w ? '☾' : '☀'}`
       const a = atks[w], shut = g.p.some(x => x.bz?.hiddenNow); a.querySelector('b').textContent = g.turn && !shut ? v : ''; a.querySelectorAll('.two p').forEach((q, k) => { q.lastChild.textContent = p.bz ? attack(g, w, !k) : ''; q.classList.toggle('off', !k !== isNight(g)) }); a.classList.toggle('plain', !!p.bz && !poor); a.querySelector('span').textContent = !g.turn || shut ? '' : !p.bz ? 'Empty' : poor ? `Needs ✦${costOf(g, w, p.bz)}` : 'Attack'; a.classList.toggle('zero', !v); a.hidden = !g.turn || shut || !g.p.some(x => x.bz)
       const l = labels[w]; l.hidden = a.hidden || !p.bz; l.firstChild.textContent = v; l.lastChild.textContent = poor ? `Needs ✦${costOf(g, w, p.bz)}` : 'Attack'; for (const [n, k] of [[0, 'pc'], [1, 'ab']]) chips[w][n].replaceChildren(h('b', {}, k === 'pc' ? `Power ✦${pow}` : 'Abyss'), h('span', {}, `${p[k].length} ${p[k].length === 1 ? 'card' : 'cards'}`))
       if (p.c) node(p.c, w).classList.toggle('dim', !areaOn(g, w))
-      if (w && simple()) s.querySelector('.who').textContent = `${foe} · ${p.hand.length} ${p.hand.length === 1 ? 'card' : 'cards'}`; bars[w].set(p.hp, `${w ? foe : 'You'} ${g.night === w ? '☾' : '☀'}`, g.turn > 0 && priority(g) === w); for (const t of tags) if (t.w === w) t.textContent = t.k === 'pc' ? `✦ ${pow}` : t.k === 'ab' ? String(p.ab.length) : `${p.deck.length}`
+      if (w && simple()) s.querySelector('.who').textContent = `${foe} · ${p.hand.length} ${p.hand.length === 1 ? 'card' : 'cards'}`; for (const t of tags) if (t.w === w) t.textContent = t.k === 'pc' ? `✦ ${pow}` : t.k === 'ab' ? String(p.ab.length) : `${p.deck.length}`
     }
     if (!clocking) day_.draw(g.pos)
     // The side of the clock you play for is the one nearest to you.
@@ -173,7 +182,7 @@ export function arena(match, done) {
   const canPlay = () => picking && picking.kind !== 'done'
   function deal(now) {
     bulb.classList.toggle('on', !!(canPlay() && picking.hint))
-    const list = mine(), Wd = hand.clientWidth, foot = acts.offsetHeight - 62 + 6 + (up && acts.childElementCount ? 58 : 0), B = hand.clientHeight - foot, n = list.length; focus = Math.max(0, Math.min(n - 1, focus)); el.classList.toggle('up', up && n > 0)
+    const list = mine(), Wd = hand.clientWidth, foot = acts.offsetHeight - 62 + 6 + (up && acts.childElementCount ? 46 : 0), B = hand.clientHeight - foot, n = list.length; focus = Math.max(0, Math.min(n - 1, focus)); el.classList.toggle('up', up && n > 0)
     const big = Math.min(Wd * .56, (hand.clientHeight * .43) / 1.397), small = Math.min(94, Wd * .235, hand.clientHeight * .125), seen = new Set()
     list.forEach((i, k) => {
       let c = hands.get(i.u)
@@ -260,8 +269,8 @@ export function arena(match, done) {
     const zero = p.hand.some(i => card(i).kind === 'Character' && !card(i).cost)
     const tip = first ? zero ? 'Swipe a card up to play it. A Character with Power Cost 0 can attack right away.' : 'You have no Character with Power Cost 0. You still have to set 1 card, and your Attack is 0 this turn, so ' + the + ' hits you with full Attack. A card with Send to Power (✦) is a good pick: an Enchant goes straight to your Power Charger.'
       : max > 1 ? 'You lost the last battle, so you may set 1 or 2 cards. The first goes in A.' : simple() ? 'Drag a card up to set it. Tap one for a closer look.' : 'Swipe a card up to set it.'
-    const ok = h('button', { class: 'btn main', onclick: () => go() }), hint = room ? null : () => { const u = calm(() => think(g, ME, max, 1, lookDecks)); chosen = u; up = false; picking.big = false; tell(p.hand.find(i => i.u === u[0])); picking.draw(); place() }
-    picking = { kind: a.kind, max, hint, tip: () => h('p', { class: 'tip' }, chosen.length ? `${chosen.length < max ? 'You can add 1 more. ' : ''}To take a card back, drag it down.` : tip), draw: () => { ok.textContent = chosen.length < max ? 'Play just this one' : 'Play'; acts.replaceChildren(...(chosen.length ? [ok] : [])) } }
+    const ok = h('button', { class: 'btn main tick', onclick: () => go() }, 'Play'), hint = room ? null : () => { const u = calm(() => think(g, ME, max, 1, lookDecks)); chosen = u; up = false; picking.big = false; tell(p.hand.find(i => i.u === u[0])); picking.draw(); place() }
+    picking = { kind: a.kind, max, hint, tip: () => h('p', { class: 'tip' }, chosen.length ? `${chosen.length < max ? 'You can add 1 more. ' : ''}To take a card back, drag it down.` : tip), draw: () => { acts.replaceChildren(...(chosen.length ? [ok] : [])) } }
     picking.draw(); showTip(); focus = Math.max(0, p.hand.findIndex(i => card(i).cost <= power(g, ME))); up = !simple(); place(); first && !zero ? 0 : setTimeout(() => up && picking && tellFocus(), 1500)
     function go() {
       const bad = chosen.map(u => p.hand.find(i => i.u === u)).find(i => mustPay(i) > p.ab.length && card(i).cost <= power(g, ME) && !(chosen.length > 1 && card(i).kind === 'Character' && i.u !== chosen[0] && card(p.hand.find(x => x.u === chosen[0])).kind === 'Character'))
@@ -360,7 +369,7 @@ export function arena(match, done) {
   async function present(list) {
     if (!list.length || gone) return; const w = Math.min(el.clientWidth * (list.length > 1 ? .43 : .66), el.clientHeight * .47 / 1.397), b = el.getBoundingClientRect()
     const facts = c => [c.kind === 'Character' ? `Night ${c.night}, Day ${c.day}` : c.kind, `Cost ${c.cost ? '✦' + c.cost : 0}`, `Clock ${c.clock}`].join(' · ')
-    const parts = list.map(i => { const c = card(i), img = h('img', { src: full(c.id), alt: c.name, style: `width:${w}px;height:${w * 1.397}px` }); return { i, img, box: h('div', { class: 'pr-card', style: `width:${w}px` }, img, h('div', { class: 'pr-text' }, h('b', {}, c.name), h('small', {}, facts(c)), h('p', {}, c.effect ? c.effect.replace('\n', ' ') : 'No effect.'))) } })
+    const parts = list.map(i => { const c = card(i), img = h('img', { src: full(c.id), alt: c.name, style: `width:${w}px;height:${w * 1.397}px` }); return { i, img, box: h('div', { class: 'pr-card', style: list.length > 1 ? `width:${w}px` : '' }, img, h('div', { class: 'pr-text' }, h('b', {}, c.name), h('small', {}, facts(c)), h('p', {}, c.effect ? c.effect.replace('\n', ' ') : 'No effect.'))) } })
     const box = h('div', { class: 'present' + (list.length > 1 ? ' pair' : ''), role: 'button', 'aria-label': 'Go on' }, h('h3', {}, `${foe} played`), h('div', { class: 'pr-row' }, parts.map(p => p.box)), watch ? '' : h('p', { class: 'pr-go' }, 'Tap to go on')); el.append(box); sfx.slide(); buzz(10)
     if (!still()) for (const p of parts) { const n = els.get(p.i.u), r = n && !live && n.getBoundingClientRect(), t = p.img.getBoundingClientRect(); if (r?.width) p.img.animate([{ transform: `translate(${r.left + r.width / 2 - t.left - t.width / 2}px,${r.top + r.height / 2 - t.top - t.height / 2}px) scale(${r.width / t.width})` }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.2,.85,.3,1.05)' }) }
     const ms = Math.min(6500, 1900 + list.reduce((n, i) => n + (card(i).effect || '').length, 0) * 26) * (fast ? .5 : slow ? 1.7 : 1)
@@ -385,7 +394,7 @@ export function arena(match, done) {
     async top(e) { await say1(`${e.w ? `${foe}'s` : 'Your'} top card: ${name(e.i)}`, `Cost ${stars(card(e.i).cost)}, Send to Power ${card(e.i).power ? stars(card(e.i).power) : 'none'}`, 1200) },
     async guess(e) { await say1(`${who(e.w)} named ${byId[e.name].name}`, `Revealed: ${name(e.i)}. ${e.hit ? 'A match!' : 'No match.'}`, 1500) },
     async hand(e) { if (e.w === ME) return e.by === ME ? say1('You reveal your cards', '', 600) : say1(`${The} sees your hand`, '', 800); await panel(`${The}'s cards`, end => [h('div', { class: 'grid' }, e.cards.map(i => h('button', { class: 'pic', 'aria-label': name(i), onclick: () => view(card(i)) }, h('img', { src: thumb(i.id), alt: '' })))), h('div', { class: 'row end' }, button('Continue', () => end(), 'main'))]) },
-    async hp(e) { paint(); if (!e.n) return; float(e.w, (e.n > 0 ? '+' : '') + e.n, e.n > 0 ? 'good' : 'bad'); line(`${who(e.w)} ${e.n > 0 ? 'recover' : 'lose'}${e.w ? 's' : ''} ${Math.abs(e.n)} HP`); if (e.n < 0) { sfx.hit(-e.n); buzz(Math.min(120, 20 - e.n)); el.classList.remove('shake'); void el.offsetWidth; if (!still()) el.classList.add('shake') } await wait(700) },
+    async hp(e) { counting[e.w] = !!e.n; paint(); if (!e.n) return; float(e.w, (e.n > 0 ? '+' : '') + e.n, e.n > 0 ? 'good' : 'bad'); line(`${who(e.w)} ${e.n > 0 ? 'recover' : 'lose'}${e.w ? 's' : ''} ${Math.abs(e.n)} HP`); if (e.n < 0) { sfx.hit(-e.n); buzz(Math.min(120, 20 - e.n)); el.classList.remove('shake'); void el.offsetWidth; if (!still()) el.classList.add('shake') } try { await countHp(e.w, g.p[e.w].hp) } finally { counting[e.w] = false; el.classList.remove('hops') } await wait(420) },
     async battle(e) { paint(); line(`Battle: you ${e.a[0]}, ${foe} ${e.a[1]}`); await step(`Battle: you have ${e.a[0]} Attack, ${foe} has ${e.a[1]}.`, 'Fight'); el.classList.add('clash'); await say1(`${e.a[0]} : ${e.a[1]}`, `You : ${foe}`, 850, 'score'); if (live) { const d = e.a[0] - e.a[1], w = d > 0 ? 0 : 1; sfx.hit(30); buzz(30); await showLive(...(d ? ['strike', w, Math.max(0, Math.abs(d) - (g.p[w].t.unreducible ? 0 : g.p[1 - w].t.reduce))] : ['clash'])) } else if (g.p.every(p => p.bz)) { clash = 1; place(); await wait(210); sfx.hit(30); clash = -.25; place(); await wait(130) } clash = 0; place(); el.classList.remove('clash') },
     async tie() { await say1('A draw', 'Both sides may set 1 card next turn.', 900) }, async lost(e) { await say1(e.w ? 'You win this battle' : `${foe} wins this battle`, e.cut ? `Damage ${e.raw}, reduced by ${e.cut}` : `Damage ${e.raw}`, 750, e.w ? 'me' : 'them') },
     async over() { place() }, async turn() { place(); await step('The turn is over.', 'Next turn') },
