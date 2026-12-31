@@ -17,7 +17,7 @@ export function plan(H) {
   ]
   // The HP rows. Yours starts below their Power Charger and ends at the hand, theirs starts at the arch.
   const a1 = y1 + 14, b1 = y4 - 56, a0 = y1 + z1 * 1.397 + 52, b0 = H - 36, w = 150 * Math.min(1, k + .1)
-  return { at, top, k, hp: [{ x: WIDE - 27, y: a0, h: b0 - a0 }, { x: 27, y: a1, h: b1 - a1 }], atk: [{ x: (195 + c0 / 2 + WIDE - 52) / 2, y: y3 + 4, fit: Math.min(1, (WIDE - 54 - 195 - c0 / 2 - 5) / 76) }, { x: (195 - c1 / 2 + 50) / 2, y: y2 + c1 * 1.397 - w - 2, fit: Math.min(1, (195 - c1 / 2 - 54 - 5) / 76) }], tall: w, middle: y3 - 6 * k, spread: 190 - step0 - z0 / 2 - 8 - z0 - 12 }
+  return { at, top, k, hp: [{ x: WIDE - 27, y: a0, h: b0 - a0 }, { x: 27, y: a1, h: b1 - a1 }], atk: [{ x: (195 + c0 / 2 + WIDE - 52) / 2, y: y3 + 4, fit: Math.min(1, k + .16, (WIDE - 54 - 195 - c0 / 2 - 5) / 76) }, { x: (195 - c1 / 2 + 50) / 2, y: y2 + c1 * 1.397 - w - 2, fit: Math.min(1, k + .16, (195 - c1 / 2 - 54 - 5) / 76) }], tall: w, middle: y3 - 6 * k, spread: 190 - step0 - z0 / 2 - 8 - z0 - 12 }
 }
 
 const R = 430, TOP = 33, rad = Math.PI / 180
