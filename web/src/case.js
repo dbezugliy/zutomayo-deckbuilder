@@ -46,31 +46,42 @@ export function shelf(list, coverOf, open, add) {
     el.append(row)
   }
   el.append(dust())
-  /** Down pulls the case out, tilting over the edge of the board. Up scrolls the shelf. */
+  const tab = () => el.closest('.tab'), scrolls = () => { const t = tab(); return t && t.scrollHeight > t.clientHeight + 6 }
+  /** A case leans whichever way it is pulled: down tips it over the edge of the board, sideways turns and swings it
+      out, and any slant between does a bit of each. Straight up scrolls, when there is more shelf to see. */
   function pull(slot, box, d) {
     let from = null, way = ''
-    const lean = k => { slot.style.transform = k ? `translateZ(${k * 74}px) translateY(${k * 20}px) rotateX(${-k * 27}deg)` : '' }
-    slot.onpointerdown = e => { from = [e.clientX, e.clientY, e.timeStamp, el.closest('.tab').scrollTop]; way = ''; slot.setPointerCapture(e.pointerId); slot.classList.add('now') }
+    const lean = (dx = 0, dy = 0) => { const f = 1 / Math.max(1, Math.hypot(dx, dy) / 125), x = dx * f / 105, y = dy * f / 105, k = Math.min(1.1, Math.hypot(x, y)); slot.style.transform = k ? `translate3d(${x * 46}px,${y * 22}px,${k * 80}px) rotateX(${-y * 28}deg) rotateY(${x * 42}deg) rotateZ(${x * (y >= -.1 ? 11 : -7)}deg)` : ''; slot.pulled = [x, y] }
+    slot.onpointerdown = e => { e.stopPropagation(); from = [e.clientX, e.clientY, e.timeStamp, tab().scrollTop]; way = ''; slot.setPointerCapture(e.pointerId); slot.classList.add('now') }
     slot.onpointermove = e => {
-      if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (!way) { if (Math.hypot(dx, dy) < 8) return; way = dy > Math.abs(dx) * .6 ? 'out' : 'scroll'; if (way === 'out') { sfx.slide(); buzz(8) } }
-      if (way === 'scroll') el.closest('.tab').scrollTop = from[3] - dy; else lean(Math.max(0, Math.min(1.15, dy / 105)))
+      if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (!way) { if (Math.hypot(dx, dy) < 8) return; way = dy < -Math.abs(dx) * 1.2 && scrolls() ? 'scroll' : 'out'; if (way === 'out') { sfx.slide(); buzz(8) } }
+      if (way === 'scroll') tab().scrollTop = from[3] - dy; else lean(dx, dy)
     }
     slot.onpointerup = slot.onpointercancel = e => {
-      if (!from) return; const dy = e.clientY - from[1], v = dy / Math.max(20, e.timeStamp - from[2]), w = way; from = null; slot.classList.remove('now')
-      if (e.type === 'pointerup' && (!w || (w === 'out' && (dy > 58 || (dy > 22 && v > .5))))) { if (!w) { sfx.slide(); lean(.8) } setTimeout(() => out(slot, box, d, () => lean(0)), w ? 0 : 190) } else if (w === 'out') { lean(0); sfx.press() }
+      if (!from) return; const far = Math.hypot(e.clientX - from[0], e.clientY - from[1]), v = far / Math.max(20, e.timeStamp - from[2]), w = way; from = null; slot.classList.remove('now')
+      if (e.type === 'pointerup' && (!w || (w === 'out' && (far > 58 || (far > 22 && v > .5))))) { if (!w) { sfx.slide(); lean(0, 84) } setTimeout(() => out(slot, box, d, () => lean()), w ? 0 : 190) } else if (w === 'out') { lean(); sfx.press() }
     }
-    slot.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); out(slot, box, d, () => lean(0)) } }
+    slot.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); out(slot, box, d, () => lean()) } }
+  }
+  // The shelf itself can be nudged a little, to look at it from slightly above, below or the side. It settles back.
+  {
+    let from = null, x = 0, y = 0, X = 0, Y = 0, run = 0; const M = 1
+    const show = () => { el.style.transform = `perspective(1200px) rotateY(${x * 7}deg) rotateX(${-y * 6}deg)`; el.style.setProperty('--px', `${50 - x * 46}%`); el.style.setProperty('--py', `${34 - y * 62}%`) }
+    const step = () => { x += (X - x) * .16; y += (Y - y) * .16; if (Math.abs(X - x) + Math.abs(Y - y) < .002) { x = X; y = Y; run = 0; show(); return } show(); run = requestAnimationFrame(step) }, go = () => { if (still()) { x = X; y = Y; show() } else run ||= requestAnimationFrame(step) }
+    el.onpointerdown = e => { if (e.target.closest('button')) return; from = [e.clientX, e.clientY, tab().scrollTop]; el.setPointerCapture(e.pointerId) }
+    el.onpointermove = e => { if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1], soft = v => Math.tanh(v / 130) * M; X = soft(dx); Y = soft(dy); if (scrolls() && Math.abs(dy) > 8) tab().scrollTop = from[2] - dy; go() }
+    el.onpointerup = el.onpointercancel = () => { if (!from) return; from = null; X = Y = 0; go() }
   }
   /** The case in front of you, on its own. */
   function out(slot, small, d, home) {
-    if (slot.taken) return; slot.taken = true; const c = check(d, byId, state.owned), box = deckCase(coverOf(d), c.n, true); let over = false, busy = true, from = null, way = '', turn = 0, tip = -8, open_ = 0
+    if (slot.taken) return; slot.taken = true; const c = check(d, byId, state.owned), box = deckCase(coverOf(d), c.n, true); const [px, py] = slot.pulled || [0, 1]; let over = false, busy = true, from = null, way = '', turn = 0, tip = -8, open_ = 0
     const hold = h('div', { class: 'dc-hold' }, box), hint = h('p', { class: 'hint' }, 'Pull the flap up to open. Drag sideways to turn it.'), foot = h('div', { class: 'row case-foot' }, button('Put back', () => back()), button('Open', () => unfold(), 'main'))
     const stage = h('div', { class: 'opening case-stage' }, h('div', { class: 'case-name' }, h('h2', {}, d.name), h('p', { class: c.legal ? 'ok' : 'todo' }, c.legal ? 'Ready to play' : c.errors[0])), hold, hint, foot), close = layer(stage, 'full dark through', () => { over = true; slot.taken = false; slot.style.visibility = ''; home() })
     stage.parentNode.back = () => { back(); return true }
     const pose = () => { box.style.setProperty('--ry', `${turn}deg`); box.style.setProperty('--rx', `${tip}deg`); box.light(turn, tip) }; pose()
     const a = small.getBoundingClientRect(), q = box.getBoundingClientRect(), start = `translate(${a.left + a.width / 2 - q.left - q.width / 2}px,${a.top + a.height / 2 - q.top - q.height / 2}px) scale(${a.width / q.width})`
     slot.style.visibility = 'hidden'; stage.animate([{ backgroundColor: '#0d0a1600' }, { backgroundColor: '#0d0a16e6' }], { duration: 380, fill: 'forwards' }); buzz(18)
-    const fly = rev => still() ? Promise.resolve() : hold.animate([{ transform: `${start} rotateX(-24deg)` }, { transform: 'translateY(-14px) scale(1.05)', offset: .72 }, { transform: 'none' }], { duration: rev ? 340 : 520, direction: rev ? 'reverse' : 'normal', fill: 'both', easing: 'cubic-bezier(.3,.8,.4,1)' }).finished.catch(() => {})
+    const fly = rev => still() ? Promise.resolve() : (box.animate([{ transform: `rotateX(${-py * 26 - 8}deg) rotateY(${px * 44}deg) rotateZ(${px * 11}deg)` }, { transform: `rotateX(${-py * 14 - 8}deg) rotateY(${px * -16}deg) rotateZ(${px * -3}deg)`, offset: .6 }, { transform: 'rotateX(-8deg) rotateY(0deg) rotateZ(0deg)' }], { duration: rev ? 340 : 560, direction: rev ? 'reverse' : 'normal', easing: 'cubic-bezier(.3,.7,.4,1)' }), hold.animate([{ transform: start }, { transform: `translate(${px * 58}px,${py * 34 - 18}px) scale(1.07)`, offset: .62 }, { transform: 'none' }], { duration: rev ? 340 : 560, direction: rev ? 'reverse' : 'normal', fill: 'both', easing: 'cubic-bezier(.3,.8,.4,1)' }).finished.catch(() => {}))
     fly().then(() => { busy = false; stage.classList.add('here') })
     stage.onpointerdown = e => { if (busy || e.target.closest('button')) return; from = [e.clientX, e.clientY, turn, tip]; way = '' }
     stage.onpointermove = e => {
