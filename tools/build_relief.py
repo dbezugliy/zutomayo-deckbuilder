@@ -1,4 +1,4 @@
-"""Bakes the bumps and grooves of the booster box, packs, deck case and shelf. A height map is drawn for each; its slopes
+"""Bakes the bumps and grooves of the deck case and the shelf. A height map is drawn for each; its slopes
 to the right and down become two grey maps (128 is flat). relief.js lights them from the turn of the object. The shelf
 never turns, so its light is baked in. Run: python3 tools/build_relief.py"""
 import numpy as np, cv2, pathlib
@@ -12,14 +12,6 @@ def save(name, h, gain, wrap=False):
     for k, s in zip('xy', slopes(h.astype(np.float32), wrap)): cv2.imwrite(str(W / f'relief/{name}-{k}.webp'), np.clip(127.5 - s * gain * 127, 0, 255).astype('uint8'), [cv2.IMWRITE_WEBP_QUALITY, 80])
 def line(shape, pts, width, power):
     m = np.zeros(shape, np.float32); cv2.polylines(m, [np.int32(np.array(pts) * 16)], False, power, width, cv2.LINE_AA, 4); return m
-# Box: coated card. A fine woven tooth, soft pits, a few faint dents.
-N = 384; yy, xx = np.mgrid[0:N, 0:N].astype(np.float32); weave = np.sin(xx * 2 * np.pi / 4) * .5 + np.sin(yy * 2 * np.pi / 4) * .5
-h = noise(N, N, 1.6) * .12 + noise(N, N, 4) * .45 + noise(N, N, 9, 3) * .35 + noise(N, N, 30) * 2.2 - np.clip(noise(N, N, 3.2) - 2.1, 0, 2) * 1.6; save('box', h, 1.0, True)
-# Pack: foil film. Crimped seals with ridges at both ends, long wrinkles that run in from the seals, soft dents.
-PH, PW = 950, 480; yy, xx = np.mgrid[0:PH, 0:PW].astype(np.float32); h = noise(PH, PW, 26, 60, False) * 3.4 + noise(PH, PW, 9, 22, False) * .8
-for i in range(46):
-    top = i % 2; x = rng.uniform(10, PW - 10); y = 118 if top else PH - 66; L = rng.uniform(60, 330) * (1 if top else -1); b = rng.normal(0, 38); pts = [(x + b * t ** 1.5 + rng.normal(0, 1.6), y + L * t) for t in np.linspace(0, 1, 12)]; m = line((PH, PW), pts, 2, 1.); m = cv2.GaussianBlur(m, (0, 0), rng.uniform(1.6, 4.2)); m *= rng.uniform(1.5, 4.5) * rng.choice([1, 1, -1]) / max(m.max(), .05); fade = np.clip(1 - np.abs(yy - y) / abs(L), 0, 1); h += m * fade
-seal = ((yy < 112) | (yy > PH - 60)).astype(np.float32); seal = cv2.GaussianBlur(seal, (0, 0), 1.5); h = h * (1 - seal * .75) + seal * (np.sin(yy * 2 * np.pi / 12) * .9); save('pack', h, 1.1)
 # Deck case: ribbed plastic, the ribs exactly where the printed lines are, with a few hairline scratches.
 CH, CW = 1020, 740; yy, xx = np.mgrid[0:CH, 0:CW].astype(np.float32)
 for name, H in (('case', CH), ('flap', 665)):

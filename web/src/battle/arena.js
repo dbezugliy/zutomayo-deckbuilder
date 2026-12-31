@@ -1,7 +1,7 @@
 // The match screen, seen from your side of the mat. The engine says what happens; this shows it and asks you.
 import { cards, byId, state, save, newDeck, buzz, copy } from '../store.js'
 import { h, icon, iconButton, button, layer, sheet, ask, toast, attr, stars } from '../ui.js'
-import { thumb, still } from '../foil.js'
+import { full, thumb, still } from '../foil.js'
 import { view as open_ } from '../viewer.js'
 import { sfx } from '../sound.js'
 import { nearNames } from '../filter.js'
@@ -61,15 +61,17 @@ export function arena(match, done) {
     const set = (n, s, wide = s.w, hh = s.h) => Object.assign(n.style, { left: s.x + 'px', top: s.y + 'px', width: wide + 'px', height: hh + 'px' })
     for (const z of zones) { const w = +z.dataset.w, k = z.dataset.k, s = spot(w, k); set(z, k === 'pc' && w ? { ...s, x: s.x + s.w - 104 } : s, k === 'pc' ? 104 : s.w) }
     const on = simple(); mat.style.width = mat.style.height = ''; for (const w of [0, 1]) Object.assign(atks[w].style, on ? { left: `${field.atk[w].x - 33}px`, top: `${field.atk[w].y - 22}px` } : { left: '', top: '' }); if (!on) return
-    mat.style.height = field.H + 'px'; for (const s of slots) set(s, spot(s.w, s.k)); bars.forEach((b, w) => set(b.el, field.hp[w])); for (const t of tags) { const s = spot(t.w, t.k); Object.assign(t.style, { left: `${s.x + (t.k === 'pc' ? t.w ? s.w - 26 : 26 : s.w / 2)}px`, top: `${s.y + s.h - 3}px` }) }
+    mat.style.height = field.H + 'px'; for (const s of slots) set(s, spot(s.w, s.k)); bars.forEach((b, w) => { set(b.el, field.hp[w]); b.size(field.hp[w]) }); for (const t of tags) { const s = spot(t.w, t.k); Object.assign(t.style, { left: `${s.x + (t.k === 'pc' ? t.w ? s.w - 26 : 26 : s.w / 2)}px`, top: `${s.y + s.h - 3}px` }) }
   }
   const mat = h('div', { class: 'mat' }, h('div', { class: 'mat-under' }), h('div', { class: 'mat-face' }), dialArt, slots, zones, day_.el, bars.map(b => b.el), tags, glow, atks, ghost, medal, hps)
   const table = h('div', { class: 'table' }, mat), say = h('div', { class: 'say' }), acts = h('div', { class: 'acts' }), scrim = h('div', { class: 'scrim' }), hand = h('div', { class: 'hand' }, scrim), banner = h('div', { class: 'banner', 'aria-live': 'polite' })
   const PACES = { slow: '0.5×', auto: '1×', fast: '2×', step: 'Step' }, speed = h('button', { class: 'ib text', 'aria-label': 'Speed', onclick: () => { state.pace = { slow: 'auto', auto: 'fast', fast: 'step', step: 'slow' }[state.pace] || 'auto'; save(); pace(); toast({ slow: 'Half speed', auto: 'Normal speed', fast: 'Fast', step: 'Step by step: tap Next when you are ready' }[state.pace]) } }), pace = () => { fast = state.pace === 'fast'; slow = state.pace === 'slow'; el.classList.toggle('slow', slow); if (live) live.rate = slow ? .5 : 1; speed.textContent = PACES[state.pace] || '1×'; speed.setAttribute('aria-pressed', String(state.pace !== 'auto')); if (state.pace !== 'step') nextStep?.() }; let nextStep = null
   const VIEWS = { simple: 'Simple', '2d': '2D', '3d': '3D', live: 'Live' }, look = v => { state.view = v; save(); cam.home(); enterLive(); place() }, flat = h('button', { class: 'ib text', 'aria-label': 'Change the view', onclick: () => { look({ simple: '2d', '2d': '3d', '3d': 'live', live: 'simple' }[state.view]); toast({ simple: 'Simple view', '2d': 'Flat view', '3d': '3D view', live: 'Immersive view' }[state.view]) } })
   const el = h('div', { class: 'arena' }, h('div', { class: 'top' }, iconButton('more', 'Match menu', () => menu()), st[1], flat, speed), table, h('div', { class: 'low' }, st[0], say), hand, acts, banner)
-  const close = layer(el, 'full arena-layer', () => { gone = true; removeEventListener('resize', place); live?.end(); live = null; globalThis.Native?.awake?.(false); room?.end(); done() }); el.parentNode.back = () => { menu(); return true }
+  const close = layer(el, 'full arena-layer', () => { gone = true; removeEventListener('resize', place); watchSize.disconnect(); live?.end(); live = null; globalThis.Native?.awake?.(false); room?.end(); done() }); el.parentNode.back = () => { menu(); return true }
   addEventListener('resize', place)
+  // Whatever changes the room there is (the hand, the status bar, another view) lays the table out again.
+  let room_ = ''; const watchSize = new ResizeObserver(() => { const r = table.clientWidth + 'x' + table.clientHeight; if (gone || r === room_) return; room_ = r; place() }); watchSize.observe(table)
   let hurry; const wait = ms => new Promise(r => { const t = setTimeout(r, fast ? ms * .42 : slow ? ms * 2 : ms); hurry = () => { clearTimeout(t); r() } })
   banner.onclick = () => hurry?.(); pace()
   /** Step by step: nothing goes on until you tap Next. Meanwhile every card on the table can be tapped and read. */
@@ -113,7 +115,7 @@ export function arena(match, done) {
   }
   const pose = (r, z, lift = 0) => { const s = r.w / W, hh = r.w * H / W; return lift ? `translate3d(${r.x}px,${r.y + hh}px,${z}px) rotateX(${-lift}deg) translateY(${-hh}px) scale(${s})` : `translate3d(${r.x + r.w / 2}px,${r.y + hh / 2}px,${z}px) rotate(${r.rot || 0}deg) scale(${s}) translate(-50px,${-H / 2}px)` }
   function put(i, w, r, { up = true, z = 1, dim, lift } = {}) {
-    const n = node(i, w), inn = n.firstChild; n.style.transform = pose(r, z, lift)
+    const n = node(i, w), inn = n.firstChild; n.style.transform = pose(r, z, lift); n.style.zIndex = simple() ? Math.round(10 + z * 4) : ''
     // A card that turns over is lifted off the table first, so that its edge never goes through the mat.
     if (n.up === undefined) { inn.style.transition = 'none'; n.classList.toggle('down', !up); void inn.offsetWidth; inn.style.transition = '' } else if (n.up !== up) { n.classList.toggle('down', !up); if (!still()) { const [a, b] = up ? [180, 0] : [0, 180], hi = 62; inn.animate([{ transform: `translateZ(0) rotateY(${a}deg)` }, { transform: `translateZ(${hi}px) rotateY(${a + (b - a) * .12}deg)`, offset: .28 }, { transform: `translateZ(${hi}px) rotateY(${a + (b - a) * .88}deg)`, offset: .72 }, { transform: `translateZ(0) rotateY(${b}deg)` }], { duration: 520 * (slow ? 2 : fast ? .6 : 1), easing: 'ease-in-out' }) } }
     n.classList.toggle('dim', !!dim); n.seen = true; n.up = up }
@@ -192,8 +194,15 @@ export function arena(match, done) {
     buzz(14); sfx.flip(); picking.draw(); place(); if (up) tellFocus()
   }
   {
-    let on = null
-    hand.onpointerdown = e => { const c = e.target.closest('.hc'); if (!c && e.target !== scrim) return; hand.setPointerCapture(e.pointerId); on = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, c, way: '', f: focus, vx: 0, vy: 0, lx: e.clientX, ly: e.clientY, lt: e.timeStamp } }
+    let on = null, hold = 0, big = null
+    /** Holding a card brings it up large in the middle of the screen, for as long as the finger stays down. */
+    function enlarge(c) {
+      const b = el.getBoundingClientRect(), r = c.getBoundingClientRect(), w = Math.min(b.width * .86, b.height * .74 / 1.397), x = (b.width - w) / 2, y = (b.height - w * 1.397) / 2, img = h('img', { class: 'held', src: full(c.i.id), alt: name(c.i), style: `width:${w}px;transform:translate(${x}px,${y}px)` }), shade = h('div', { class: 'held-shade' }); el.append(shade, img); buzz(10); sfx.slide()
+      const from = `translate(${r.left - b.left}px,${r.top - b.top}px) scale(${r.width / w})`, to = `translate(${x}px,${y}px) scale(1)`; img.animate([{ transform: from }, { transform: to }], { duration: still() ? 1 : 190, easing: 'cubic-bezier(.2,.9,.3,1.08)' }); c.style.opacity = 0
+      big = () => { big = null; shade.remove(); const a = img.animate([{ transform: to }, { transform: from }], { duration: still() ? 1 : 150, easing: 'ease-in', fill: 'forwards' }), end = () => { img.remove(); c.style.opacity = '' }; a.onfinish = end; setTimeout(end, 260) }
+    }
+    hand.oncontextmenu = e => e.preventDefault()
+    hand.onpointerdown = e => { const c = e.target.closest('.hc'); if (!c && e.target !== scrim) return; hand.setPointerCapture(e.pointerId); clearTimeout(hold); if (c) hold = setTimeout(() => { if (on && !on.way) { on.way = 'held'; enlarge(c) } }, 230); on = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, c, way: '', f: focus, vx: 0, vy: 0, lx: e.clientX, ly: e.clientY, lt: e.timeStamp } }
     hand.onpointermove = e => {
       if (!on || on.id !== e.pointerId) return; const dx = e.clientX - on.x, dy = e.clientY - on.y, dt = Math.max(1, e.timeStamp - on.lt); on.vx = on.vx * .6 + (e.clientX - on.lx) / dt * .4; on.vy = on.vy * .6 + (e.clientY - on.ly) / dt * .4; on.lx = e.clientX; on.ly = e.clientY; on.lt = e.timeStamp
       if (!on.way) { if (Math.hypot(dx, dy) < 9) return; on.way = Math.abs(dx) > Math.abs(dy) * 1.1 ? 'side' : dy > 0 ? 'down' : 'up'; if (on.way === 'side' && !up) { raise(true); on.f = focus } if (on.way === 'up' && !up && simple() && canPlay() && picking.kind !== 'mulligan' && on.c) { on.way = 'lift'; focus = Math.max(0, mine().indexOf(on.c.i)) } if (on.way === 'up' && !up) { on.way = 'done'; const k = mine().indexOf(on.c?.i); if (k >= 0) focus = k; raise(true) } if (on.way === 'up' && !canPlay()) on.way = 'done' }
@@ -201,7 +210,7 @@ export function arena(match, done) {
       if (on.way === 'up' || on.way === 'lift') { const i = on.way === 'lift' ? on.c.i : mine()[Math.round(focus)]; if (i) { pull = { u: i.u, dx, dy: Math.min(30, dy) }; deal(true) } }
     }
     hand.onpointerup = hand.onpointercancel = e => {
-      if (!on || on.id !== e.pointerId) return; const o = on; on = null; const dy = e.clientY - o.y
+      clearTimeout(hold); if (!on || on.id !== e.pointerId) return; const o = on; on = null; if (o.way === 'held') return big?.(); const dy = e.clientY - o.y
       if (o.way === 'side') { focus = Math.round(focus - Math.max(-.6, Math.min(.6, o.vx * .8))); deal(); tellFocus() }
       else if (o.way === 'down') { if (up && (dy > 45 || o.vy > .35)) raise(false); else deal() }
       else if (o.way === 'up' || o.way === 'lift') { const i = pull && mine().find(x => x.u === pull.u), go = i && e.type === 'pointerup' && (dy < -reach() || o.vy < -.55); pull = null; go ? choose(i) : deal() }

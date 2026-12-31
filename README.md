@@ -22,7 +22,7 @@ Or without a computer: on GitHub, open Actions, Android release, Run workflow, a
 - `data/`: the official Japanese card data, English names (as printed), English effects, errata. After a change run `python3 tools/build_cards.py` and `python3 tools/build_skill.py`.
 - `web/src/battle/engine.js`: the rules of a match. It follows the official rules, and Settings can turn on one house rule: a new Character may be sent away instead of swapped in (`g.free`). `conditions.js` reads the regular effects from their English text, `ai.js` is the computer player, `arena.js` the screen, `coin.js` the coin flip (the Chronos Medal, with its logo and words taken from photos of a real one).
 - `web/src/battle/replay.js`: a saved match is its start plus every answer. `node tools/replay.mjs file.txt` (in `web/`) prints one turn by turn and says whether the rules still play it the same way.
-- `tools/build_relief.py`: bakes the bumps of the box, packs, deck case and shelf; `web/src/relief.js` lights them as they turn.
+- `tools/build_relief.py`: bakes the bumps of the deck case and shelf; `web/src/relief.js` lights them as they turn.
 - `tools/build_coin_wear.py`: bakes the coin's scratches, knocks and dirt into `web/public/coin/wear-*.webp`.
 - `web/src/battle/simple.js`: the layout of the simple view, from the owner's sketch. The other three views share the mat's layout in `arena.js`.
 - `web/src/case.js`: the shelf of deck cases. `web/tools/case.mjs` draws the case's faces after the official product photos.

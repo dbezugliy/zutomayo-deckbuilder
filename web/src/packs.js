@@ -5,13 +5,12 @@ import { h, iconButton, button, layer } from './ui.js'
 import { FoilCard, full, thumb, image, still } from './foil.js'
 import { view, explain } from './viewer.js'
 import { sfx } from './sound.js'
-import { relief, shine } from './relief.js'
 
 const LIGHT = { N: ['#cfe0ff', [.3, .4, .6]], R: ['#7fd0ff', [.2, .7, 1]], SR: ['#c58bff', [.7, .35, 1]], UR: ['#ffd24a', [1, .72, .15]], SE: ['#ff6fb5', [1, .3, .7]] }
 const wait = ms => new Promise(r => setTimeout(r, still() ? Math.min(ms, 60) : ms))
 
 const front = n => `packs/${n}.webp`
-const face = n => [h('img', { class: 'pack-img', src: front(n), alt: '', draggable: 'false' }), h('div', { class: 'pack-shine', style: `-webkit-mask-image:url(${front(n)});mask-image:url(${front(n)})` }), relief('pack', new URL(front(n), document.baseURI))]
+const face = n => [h('img', { class: 'pack-img', src: front(n), alt: '', draggable: 'false' }), h('div', { class: 'pack-shine', style: `-webkit-mask-image:url(${front(n)});mask-image:url(${front(n)})` })]
 const pack = n => h('div', { class: 'pack', 'data-set': n }, h('div', { class: 'pack-glow' }), h('div', { class: 'pack-body' }, face(n)), h('div', { class: 'pack-flap', hidden: true }, face(n)), h('div', { class: 'pack-edge' }))
 export function packs(settings) {
   const el = h('section', { class: 'tab packs' }); let at = 4
@@ -56,15 +55,14 @@ const url = p => `url(${new URL(p, document.baseURI)})`
     hinged at the back, with a flap that tucks in behind the front, and a dust flap on each side. */
 function boxScene(set, done) {
   const packs = openBox(set, cards), news = record(set, packs), fx = sparks(); let over = false, state_ = 'shut', lift = 0
-  const side = cls => h('div', { class: 'bx ' + cls }, relief('box')), printed = () => h('span', { class: 'bx-name' }, SETS[set - 1].name)
-  const lid = h('div', { class: 'bx-lid' }, h('i'), h('i', {}, printed(), relief('box')), h('b', { class: 't' }), h('b', { class: 'l' }), h('b', { class: 'r' }), h('div', { class: 'bx-seal top' }), h('div', { class: 'bx-seal' }), h('div', { class: 'bx-tuck' }, h('i'), h('i')))
-  const box = h('div', { class: 'bx-box', style: `--c:${BOXES[set]};--front:${url(`packs/box${set}.webp`)};--back-art:${url(`packs/back${set}.webp`)}` }, side('front'), side('back'), side('left'), side('right'), h('div', { class: 'bx floor' }, printed(), relief('box')), h('div', { class: 'bx-in' }), h('div', { class: 'bx-rim' }), ['f', 'b', 'l', 'r'].map(k => h('div', { class: 'bx-wall ' + k })), h('div', { class: 'bx-packs' }, packs.map((_, i) => h('i', { style: `--i:${i};background-image:${url(front(set))}` }))), h('div', { class: 'bx-ear l' }), h('div', { class: 'bx-ear r' }), lid)
+  const side = cls => h('div', { class: 'bx ' + cls }), printed = () => h('span', { class: 'bx-name' }, SETS[set - 1].name)
+  const lid = h('div', { class: 'bx-lid' }, h('i'), h('i', {}, printed()), h('b', { class: 't' }), h('b', { class: 'l' }), h('b', { class: 'r' }), h('div', { class: 'bx-seal top' }), h('div', { class: 'bx-seal' }), h('div', { class: 'bx-tuck' }, h('i'), h('i')))
+  const box = h('div', { class: 'bx-box', style: `--c:${BOXES[set]};--front:${url(`packs/box${set}.webp`)};--back-art:${url(`packs/back${set}.webp`)}` }, side('front'), side('back'), side('left'), side('right'), h('div', { class: 'bx floor' }, printed()), h('div', { class: 'bx-in' }), h('div', { class: 'bx-rim' }), ['f', 'b', 'l', 'r'].map(k => h('div', { class: 'bx-wall ' + k })), h('div', { class: 'bx-packs' }, packs.map((_, i) => h('i', { style: `--i:${i};background-image:${url(front(set))}` }))), h('div', { class: 'bx-ear l' }), h('div', { class: 'bx-ear r' }), lid)
   const hold = h('div', { class: 'bx-hold' }, box), hint = h('p', { class: 'hint' }, 'Turn it to look around. Pull the seal in the middle up to open.'), title = h('h2', { class: 'box-title' }, SETS[set - 1].name)
   const stage = h('div', { class: 'opening boxing', style: '--glow:#ffe9a8' }, title, hold, fx.el, hint, iconButton('close', 'Close', () => close(), 'x')); const close = layer(stage, 'full dark', () => { over = true; done() })
   box.tabIndex = 0; box.setAttribute('role', 'button'); box.setAttribute('aria-label', 'Open the box'); box.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') open() }
   let from = null, way = '', turn = -26, tip = -14
-  const faces = [['.front', 0, 0], ['.back', 180, 0], ['.left', -90, 0], ['.right', 90, 0], ['.floor', 0, -90], ['.bx-lid>i:nth-child(2)', 0, 90]].map(([q, a, b]) => [box.querySelector(q), a, b])
-  const set_ = (k, v) => box.style.setProperty(k, v), pose = () => { set_('--ry', `${turn}deg`); set_('--rx', `${tip}deg`); for (const [f, a, b] of faces) shine(f, turn, tip, a, b) }
+  const set_ = (k, v) => box.style.setProperty(k, v), pose = () => { set_('--ry', `${turn}deg`); set_('--rx', `${tip}deg`) }
   /** How far the box is open, 0 to 1. First the seal comes off the front, then the lid swings up on its back edge. The
       flap hangs straight down, so it slides up along the inside of the front, and only unfolds once it is clear of it. */
   const TUCK = .5, ANGLE = 116

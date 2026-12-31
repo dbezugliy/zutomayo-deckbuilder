@@ -13,9 +13,9 @@ const url = p => `url(${new URL(p, document.baseURI)})`
 /** The case. bend(0..1) opens it: first the flap comes away from the front, then flap and top swing back together. */
 export function deckCase(cover, count, near) {
   const f = c => h('div', { class: 'dc-f ' + c }, near && ['back', 'left', 'right'].includes(c) ? relief('case') : ''), cards = h('div', { class: 'dc-cards' }, Array.from({ length: Math.min(7, Math.ceil(count / 3)) }, (_, i, l) => h('i', { style: `--i:${i};${i ? '' : cover ? `background-image:${url(full(cover))}` : ''}` })))
-  const el = h('div', { class: 'dc' }, f('back'), f('left'), f('right'), f('floor'), f('in'), cards, h('div', { class: 'dc-f front' }, relief('case', new URL('case/front.webp', document.baseURI))), h('div', { class: 'dc-top' }, h('i'), h('i', {}, near ? relief('case') : ''), h('div', { class: 'dc-flap' }, h('i'), h('i', {}, relief('flap', new URL('case/flap.webp', document.baseURI))))))
+  const el = h('div', { class: 'dc' }, f('back'), f('left'), f('right'), f('floor'), f('in'), cards, h('div', { class: 'dc-f front' }, near ? relief('case', new URL('case/front.webp', document.baseURI)) : ''), h('div', { class: 'dc-top' }, h('i'), h('i', {}, near ? relief('case') : ''), h('div', { class: 'dc-flap' }, h('i'), h('i', {}, near ? relief('flap', new URL('case/flap.webp', document.baseURI)) : ''))))
   /** Moves the light over the grooves for the way the case is turned. */
-  const faces = [['.front', 0, 0], ['.back', 180, 0], ['.left', -90, 0], ['.right', 90, 0], ['.dc-top>i:nth-child(2)', 0, 90], ['.dc-flap>i:nth-child(2)', 0, 0]].map(([q, a, b]) => [el.querySelector(q), a, b]); el.light = (turn, tip) => { for (const [n, a, b] of faces) shine(n, turn, tip, a, b) }; el.light(0, -3)
+  const faces = [['.front', 0, 0], ['.back', 180, 0], ['.left', -90, 0], ['.right', 90, 0], ['.dc-top>i:nth-child(2)', 0, 90], ['.dc-flap>i:nth-child(2)', 0, 0]].map(([q, a, b]) => [el.querySelector(q), a, b]); el.light = (turn, tip) => { for (const [n, a, b] of faces) shine(n, turn, tip, a, b) }; if (near) el.light(0, -3)
   el.bend = o => { const a = Math.min(1, o / .5), b = Math.max(0, (o - .42) / .58); el.style.setProperty('--flap', `${-90 + a * 104}deg`); el.style.setProperty('--top', `${-90 + b * 118}deg`) }; el.bend(0)
   return el
 }

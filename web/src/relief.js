@@ -1,4 +1,4 @@
-// Bumps and grooves on things that turn: the booster box, packs and the deck case. tools/build_relief.py bakes how
+// Bumps and grooves on things that turn: the deck case. tools/build_relief.py bakes how
 // steep the surface is to the right and down; here the light is worked out from how the thing is turned, so ridges
 // catch it on one side and then the other, like a normal map in a game.
 import { h } from './ui.js'
