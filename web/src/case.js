@@ -23,7 +23,7 @@ export function deckCase(cover, count, name) {
 }
 
 /** A closed case seen from one place only: just the three faces that show, each laid flat, so that a long row of them stays light. */
-const smallCase = name => h('div', { class: 'small-case' }, h('i', { class: 'r' }), h('i', { class: 't' }), h('i', { class: 'f' }, tapeOf(name)))
+export const smallCase = name => h('div', { class: 'small-case' }, h('i', { class: 'r' }), h('i', { class: 't' }), h('i', { class: 'f' }, tapeOf(name)))
 const REST = [-17, -30]
 
 /** One deck in the light. list: the decks, at: the id to start with, best(d): its cards, most beautiful first; open(d) shows the deck, add() makes a new one, chose(d) tells which one is on show. */

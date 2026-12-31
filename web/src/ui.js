@@ -67,7 +67,8 @@ export function stepper(get, step, max, what) {
   const el = h('div', { class: 'stepper' }, less, n, more); el.draw = draw; draw(); return el
 }
 /** Status bar icons: dark only while a light screen is showing. */
-function bars() { const dark = open.some(i => /dark|arena/.test(i.box.className)); globalThis.Native?.day?.(document.documentElement.dataset.time === 'day' && !dark) }
+/** Tells the phone whether its own status icons lie on something light or dark. */
+export function bars() { const dark = open.some(i => /dark|arena/.test(i.box.className)) || !!document.querySelector('main>.dark-tab'); globalThis.Native?.day?.(document.documentElement.dataset.time === 'day' && !dark) }
 export function theme() {
   const hr = new Date().getHours(), day = state.theme === 'light' || (state.theme === 'auto' && hr >= 6 && hr < 18)
   document.documentElement.dataset.time = day ? 'day' : 'night'; document.documentElement.dataset.colour = state.colour

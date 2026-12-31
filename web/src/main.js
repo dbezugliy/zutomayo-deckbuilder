@@ -3,7 +3,7 @@ import '@fontsource/cinzel/latin-700.css'
 import '@fontsource/uncial-antiqua/latin-400.css'
 import '@fontsource/permanent-marker/latin-400.css'
 import './style.css'
-import { h, icon, closeAll, sheet, seg, theme, setTheme, setColour, button, askText, toast } from './ui.js'
+import { h, icon, closeAll, bars, sheet, seg, theme, setTheme, setColour, button, askText, toast } from './ui.js'
 import { state, save, copy, restore, COLOURS } from './store.js'
 import { gallery } from './gallery.js'
 import { decks } from './decks.js'
@@ -28,7 +28,7 @@ const settings = () => sheet('Settings', close => [
 const screens = [['decks', 'Decks', decks], ['cards', 'Gallery', gallery], ['battle', 'Battle', lobby], ['book', 'Rules', rules], ['packs', 'Packs', packs]].map(([id, label, make]) => ({ id, label, make }))
 const main = h('main'), nav = h('nav')
 function go(s) {
-  closeAll(); s.el ??= s.make(settings); s.el.draw?.(); main.replaceChildren(s.el); s.el.scrollTop = s.top || 0; s.el.onscroll = () => s.top = s.el.scrollTop
+  closeAll(); s.el ??= s.make(settings); s.el.draw?.(); main.replaceChildren(s.el); bars(); s.el.scrollTop = s.top || 0; s.el.onscroll = () => s.top = s.el.scrollTop
   nav.replaceChildren(...screens.map(x => h('button', { 'aria-current': x === s ? 'page' : undefined, onclick: () => go(x) }, icon(x.id), x.label)))
 }
 globalThis.setInsets = (t, b) => { document.documentElement.style.setProperty('--top', t + 'px'); document.documentElement.style.setProperty('--bottom', b + 'px') }
