@@ -1,4 +1,4 @@
-// The decks tab: a wooden shelf with one ZUTOMAYO CARD deck case for every deck. Pull a case down and it tilts out of
+// The decks tab: a concrete shelf with one ZUTOMAYO CARD deck case for every deck. Pull a case down and it tilts out of
 // the shelf and comes to you; pull its flap up and the velcro lets go.
 import { h, iconButton, button, layer, icon } from './ui.js'
 import { buzz, byId, state } from './store.js'
@@ -29,7 +29,7 @@ function dust() {
     for (const b of bits) {
       b.t += dt; b.x += (Math.sin(b.t * .31 + b.a) * .010 + .005) * dt * (1 + b.z); b.y += (Math.cos(b.t * .23 + b.a) * .009 + b.v * .6) * dt * (1 + b.z); if (b.y > 1.03) { b.y = -.03; b.x = R() } if (b.x > 1.03) b.x = -.03; if (b.x < -.03) b.x = 1.03
       // Bright only inside the beam, and each speck glints as it turns.
-      const beam = Math.max(0, 1 - Math.abs(b.x + b.y * .42 - .62) / .46), size = .8 + b.z * 5.5, glow = (.16 + beam * .85) * (.55 + .45 * Math.sin(b.t * 1.7 + b.a * 3)) * (1 - b.z * .72), px = b.x * w, py = b.y * hh, g = x.createRadialGradient(px, py, 0, px, py, size); g.addColorStop(0, `rgba(255,236,200,${glow})`); g.addColorStop(b.z > .3 ? .7 : .35, `rgba(255,226,180,${glow * .55})`); g.addColorStop(1, 'rgba(255,226,180,0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, size, 0, 7); x.fill()
+      const beam = Math.max(0, 1 - Math.abs(b.x + b.y * .42 - .62) / .46), size = .8 + b.z * 5.5, glow = (.16 + beam * .85) * (.55 + .45 * Math.sin(b.t * 1.7 + b.a * 3)) * (1 - b.z * .72), px = b.x * w, py = b.y * hh, g = x.createRadialGradient(px, py, 0, px, py, size); g.addColorStop(0, `rgba(246,246,255,${glow})`); g.addColorStop(b.z > .3 ? .7 : .35, `rgba(232,234,255,${glow * .55})`); g.addColorStop(1, 'rgba(232,234,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, size, 0, 7); x.fill()
     }
   }; requestAnimationFrame(frame); return c
 }

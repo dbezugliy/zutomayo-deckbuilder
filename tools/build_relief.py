@@ -19,11 +19,15 @@ for name, H in (('case', CH), ('flap', 665)):
     y, x = yy[:H], xx[:H]; d = (x + y) / np.sqrt(2); p = np.mod(d, 17); h = np.exp(-((p - .8) / 1.5) ** 2) * 1.7 + np.exp(-((p - 17.8) / 1.5) ** 2) * 1.7 + noise(H, CW, 1.2, None, False) * .07 + noise(H, CW, 40, None, False) * 1.6
     for i in range(16): a = rng.uniform(0, np.pi); c = rng.uniform((0, 0), (CW, H)); L = rng.uniform(30, 190); m = line((H, CW), [c, c + np.array([np.cos(a), np.sin(a)]) * L], 1, 1.); h -= cv2.GaussianBlur(m, (0, 0), .8) * rng.uniform(.6, 1.6)
     small = cv2.resize(h, (int(CW * .75), int(H * .75)), interpolation=cv2.INTER_AREA); save(name, small, 1.0)
-# Shelf: boards of old wood. The grain is cut in as grooves, with pores, knots and a gap between boards, lit from above.
-H, Wd = 640, 1280; yy, xx = np.mgrid[0:H, 0:Wd].astype(np.float32); warp = noise(H, Wd, 150, 30) * 15 + noise(H, Wd, 60, 9) * 3
-for kx, ky, r in ((330, 175, 44), (980, 470, 56), (700, 60, 30)): d = np.hypot((xx - kx) / 2.6, yy - ky); warp += np.exp(-(d / r) ** 2) * r * .9 * np.sign(yy - ky + .01)
-wave = np.sin((yy + warp) * 2 * np.pi / 21.33); groove = np.clip(-wave, 0, 1) ** 2.2; fine = noise(H, Wd, 44, .8) * .5 + noise(H, Wd, 13, .7) * .4; pores = np.clip(noise(H, Wd, 11, .7) - 1.4, 0, 2)
-gap = np.zeros_like(yy); [gap.__iadd__(np.exp(-((yy - g) / 2.2) ** 2)) for g in (0, 213, 427, 640)]
-height = -groove * 1.9 + fine * .32 - pores * 1.0 - gap * 9 + noise(H, Wd, 90, 40) * 2; gx, gy = slopes(height.astype(np.float32), True); light = np.clip(.82 + gy * .46 + gx * .12, .3, 1.5); spec = np.clip(gy * 1.1 - .35, 0, 1) ** 1.5
-tone = np.clip(.55 + wave * .10 + fine * .05 - pores * .10 + noise(H, Wd, 220, 70) * .07 + (np.floor(yy / 213.4) % 2) * .07 - gap * .5, 0, 1); lo, hi = np.array([20, 36, 66.]), np.array([90, 140, 204.])
-im = (lo + (hi - lo) * tone[..., None]) * light[..., None] + spec[..., None] * np.array([90, 120, 140.]); cv2.imwrite(str(W / 'case/wood.webp'), np.clip(im, 0, 255).astype('uint8'), [cv2.IMWRITE_WEBP_QUALITY, 84])
+# Shelf: cast concrete. The cloudy tone is the official site's own concrete; into it go air holes, a soft swell, the
+# seams of the formwork and its round tie holes, all lit from above.
+H, Wd = 640, 1280; yy, xx = np.mgrid[0:H, 0:Wd].astype(np.float32); photo = cv2.imread(str(W / 'case/concrete-photo.webp'), 0); photo = cv2.resize(photo, (Wd, int(photo.shape[0] * Wd / photo.shape[1])), interpolation=cv2.INTER_AREA)[:H].astype(np.float32)
+k = np.clip(np.minimum.reduce([xx, Wd - 1 - xx]) / 90, 0, 1); k = k * k * (3 - 2 * k); photo = photo * k + photo[:, ::-1] * (1 - k) * .5 + photo * (1 - k) * .5; photo = (photo - photo.mean()) / photo.std()
+h = noise(H, Wd, 60, 40) * 3.2 + noise(H, Wd, 7) * .30 + noise(H, Wd, 1.1) * .16
+holes = np.zeros((H, Wd), np.float32)
+for i in range(230): x, y = rng.uniform(4, Wd - 4), rng.uniform(4, H - 4); r = min(5.2, .8 + rng.exponential(1.1)); cv2.ellipse(holes, (int(x * 16), int(y * 16)), (int(r * 16), int(r * rng.uniform(.6, 1) * 16)), rng.uniform(0, 180), 0, 360, 1., -1, cv2.LINE_AA, 4)
+holes = cv2.GaussianBlur(holes, (0, 0), .8); h -= holes * 3.4
+ties = np.zeros((H, Wd), np.float32); [cv2.circle(ties, (x, y), 11, 1., -1, cv2.LINE_AA) for x in (160, 480, 800, 1120) for y in (107, 533)]; ties = cv2.GaussianBlur(ties, (0, 0), 1.6); h -= ties * 7
+seam = np.zeros_like(yy); [seam.__iadd__(np.exp(-((xx - g) / 1.7) ** 2)) for g in (0, 320, 640, 960, 1280)]; [seam.__iadd__(np.exp(-((yy - g) / 1.7) ** 2)) for g in (0, 320, 640)]; h -= seam * 4.5
+gx, gy = slopes(h.astype(np.float32), True); light = np.clip(.98 + gy * .34 + gx * .16, .45, 1.45); tone = 146 + photo * 13 + noise(H, Wd, 1) * 2.2 - holes * 26 - ties * 20 - seam * 34
+cv2.imwrite(str(W / 'case/concrete.webp'), np.clip(np.dstack([tone * 1.02, tone * 1.0, tone * 1.0]) * light[..., None], 0, 255).astype('uint8'), [cv2.IMWRITE_WEBP_QUALITY, 84])
