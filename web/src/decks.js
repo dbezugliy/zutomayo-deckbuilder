@@ -5,7 +5,7 @@ import { DECK_SIZE, ATTRS, KINDS, addCard, check, limit, total, toText, fromText
 import { thumb } from './foil.js'
 import { view } from './viewer.js'
 import { buildDeck, STYLES, SONGS } from './battle/ai.js'
-import { shelf } from './case.js'
+import { cases } from './case.js'
 
 const coverOf = d => byId[d.cover] && d.cards[d.cover] ? d.cover : Object.keys(d.cards).sort((a, b) => ['N', 'R', 'SR', 'UR', 'SE'].indexOf(byId[b].rarity) - ['N', 'R', 'SR', 'UR', 'SE'].indexOf(byId[a].rarity))[0]
 /** Twenty marks around a dial, one for each card in the deck. */
@@ -16,9 +16,9 @@ export function dial(n, size = 64) {
 export function decks(settings) {
   const el = h('section', { class: 'tab decks' })
   function draw() {
-    const cases = shelf(state.decks, coverOf, (d, back) => edit(d, () => { back(); setTimeout(draw, 760) }), () => create(draw)), top = el.scrollTop
+    const boxes = cases(state.decks, coverOf, (d, back) => edit(d, () => { back(); setTimeout(draw, 420) }), () => create(draw)), top = el.scrollTop
     el.replaceChildren(h('div', { class: 'logo', role: 'img', 'aria-label': 'ZUTOMAYO CARD' }), h('header', { class: 'bar' }, h('h1', {}, 'Decks'), iconButton('gear', 'Settings', settings)),
-      cases, state.decks.length ? '' : h('p', { class: 'pad quiet' }, 'A deck has 20 cards, with at most 2 of the same card.'),
+      boxes, state.decks.length ? '' : h('p', { class: 'pad quiet' }, 'A deck has 20 cards, with at most 2 of the same card.'),
       h('div', { class: 'row pad' }, button('Auto-build', () => autoBuild(d => { draw(); edit(d, draw) })), button('Paste a deck', () => askText('Paste a deck', '', 'Make this deck', text => {
         const got = fromText(text, byId); if (!Object.keys(got).length) { toast('No card numbers found'); return false }
         const d = newDeck('Pasted deck', 'all'); d.cards = Object.fromEntries(Object.entries(got).map(([id, n]) => [id, Math.min(2, n)])); save(); draw(); edit(d, draw)

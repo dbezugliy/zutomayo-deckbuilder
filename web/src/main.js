@@ -1,6 +1,7 @@
 import '@fontsource-variable/archivo/wdth.css'
 import '@fontsource/cinzel/latin-700.css'
 import '@fontsource/uncial-antiqua/latin-400.css'
+import '@fontsource/permanent-marker/latin-400.css'
 import './style.css'
 import { h, icon, closeAll, sheet, seg, theme, setTheme, setColour, button, askText, toast } from './ui.js'
 import { state, save, copy, restore, COLOURS } from './store.js'
@@ -17,7 +18,7 @@ const settings = () => sheet('Settings', close => [
   h('fieldset', {}, h('legend', {}, 'Theme'), seg([['dark', 'Midnight'], ['light', 'Silver'], ['auto', 'By time of day']], state.theme, setTheme, 'Theme')),
   h('fieldset', {}, h('legend', {}, 'Colour'), swatches()),
   h('fieldset', {}, h('legend', {}, 'Tilt the phone to move cards'), seg([[true, 'On'], [false, 'Off']], state.tilt, v => { state.tilt = v; save() }, 'Tilt the phone to move cards'), h('p', { class: 'quiet small' }, 'Uses the gyroscope. When it is off, you can still turn cards with your finger.')),
-  h('fieldset', {}, h('legend', {}, 'Battle view'), seg([['simple', 'Simple'], ['2d', 'Flat'], ['3d', '3D'], ['live', 'Live']], state.view, v => { state.view = v; save() }, 'Battle view')),
+  h('fieldset', {}, h('legend', {}, 'Battle view'), seg([['stone', 'Concrete'], ['simple', 'Arch'], ['2d', 'Flat'], ['3d', '3D'], ['live', 'Live']], state.view, v => { state.view = v; save() }, 'Battle view')),
   h('fieldset', {}, h('legend', {}, 'Battle speed'), seg([['slow', '0.5×'], ['auto', '1×'], ['fast', '2×'], ['step', 'Step']], state.pace, v => { state.pace = v; save() }, 'Battle speed'), h('p', { class: 'quiet small' }, 'Step waits for you to tap Next before each part of a turn, so you can read every card.')),
   h('fieldset', {}, h('legend', {}, 'New Character in battle'), seg([[false, 'Official rule'], [true, 'I choose']], state.free, v => { state.free = v; save() }, 'New Character in battle'), h('p', { class: 'quiet small' }, 'Official rule: a new Character always swaps in. I choose: swap it in, or send it to your Power Charger or Abyss instead. The CPU can do the same.')),
   h('fieldset', {}, h('legend', {}, 'Sounds'), seg([[true, 'On'], [false, 'Off']], state.sound, v => { state.sound = v; save() }, 'Sounds')),

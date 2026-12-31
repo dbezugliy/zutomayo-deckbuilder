@@ -13,7 +13,7 @@ import { flipCoin } from './coin.js'
 import { rulebook } from '../rulebook.js'
 import { record, newTurn, noteAnswer, upToNow } from './replay.js'
 import { saveReplay } from './replays.js'
-import { plan, hours, hpBar } from './simple.js'
+import { plan, hours, hpBar, stonePlan, dotBar } from './simple.js'
 
 const view = (c, list) => open_(c, list, null, true), clone = x => JSON.parse(JSON.stringify(x))
 
@@ -49,24 +49,24 @@ export function arena(match, done) {
   const room = match.room, foe = room ? room.foe : watch ? watch.foe : 'CPU', person = foe !== 'CPU', the = person ? foe : 'the CPU', The = person ? foe : 'The CPU'
   const log = [], els = new Map(), hands = new Map()
   // The simple view has its own layout; the other three share the mat's.
-  let field = plan(560), clocking = false; const simple = () => state.view === 'simple', spot = (w, k) => simple() ? field.at[w][k] : onMatSpot(w, k)
+  let field = plan(560), clocking = false; const stone = () => state.view === 'stone', simple = () => stone() || state.view === 'simple', pcWide = () => stone() ? field.at[0].pc.w + field.spread : 104, spot = (w, k) => simple() ? field.at[w][k] : onMatSpot(w, k)
   const status = w => h('div', { class: 'status ' + (w ? 'them' : 'me') }, h('b', { class: 'who' }), h('span', { class: 'hp' }), h('span', { class: 'pow' }), h('span', { class: 'left' }))
   const disc = cls => h('div', { class: 'disc ' + cls }, [0, 1, 2, 3, 4].map(z => h('i', { style: `transform:translateZ(${z}px)` })))
-  const st = [status(0), status(1)], medal = disc('medal'), ghost = h('div', { class: 'ghost', hidden: true }), hps = [disc('hpc'), disc('hpc')], atks = [0, 1].map(w => h('div', { class: 'atk ' + (w ? 'them' : 'me') }, h('b'), h('span')))
+  const st = [status(0), status(1)], medal = disc('medal'), ghost = h('div', { class: 'ghost', hidden: true }), hps = [disc('hpc'), disc('hpc')], atks = [0, 1].map(w => h('div', { class: 'atk ' + (w ? 'them' : 'me') }, h('i'), h('b'), h('span')))
   const dialArt = h('div', { class: 'dial-art' }), zone = (w, k, label) => { const s = spot(w, k), wide = k === 'pc' ? 104 : s.w; return h('button', { class: 'zone', 'data-w': w, 'data-k': k, 'aria-label': `${w ? `${foe}'s` : 'Your'} ${label}`, style: `left:${w && k === 'pc' ? MW - 6.5 - 104 : s.x}px;top:${s.y}px;width:${wide}px;height:${s.h}px`, onclick: () => !cam.moved && (k === 'ab' || k === 'pc') && pile(w, k) }) }
   const glow = h('div', { class: 'glow-spot', hidden: true })
-  const zones = [0, 1].flatMap(w => [zone(w, 'ab', 'Abyss'), zone(w, 'pc', 'Power Charger'), zone(w, 'deck', 'deck')]), slots = [0, 1].flatMap(w => ['bz', 'a', 'b', 'c', 'ab', 'pc', 'deck'].map(k => { const s = h('div', { class: `sp-slot k-${k} w${w}` }, k.length === 1 ? k.toUpperCase() : ''); s.w = w; s.k = k; return s })), day_ = hours(), bars = [hpBar(0), hpBar(1)], tags = [0, 1].flatMap(w => ['pc', 'ab', 'deck'].map(k => { const t = h('div', { class: 'sp-tag' }); t.w = w; t.k = k; return t }))
+  const zones = [0, 1].flatMap(w => [zone(w, 'ab', 'Abyss'), zone(w, 'pc', 'Power Charger'), zone(w, 'deck', 'deck')]), slots = [0, 1].flatMap(w => ['bz', 'a', 'b', 'c', 'ab', 'pc', 'deck'].map(k => { const s = h('div', { class: `sp-slot k-${k} w${w}` }, k.length === 1 ? k.toUpperCase() : ''); s.w = w; s.k = k; return s })), day_ = hours(), bars = [hpBar(0), hpBar(1)], dots = [dotBar(0), dotBar(1)], names = [0, 1].map(w => h('div', { class: 'st-name ' + (w ? 'them' : 'me') }, h('b'), h('span'))), ground = h('div', { class: 'st-ground', 'aria-hidden': 'true' }, h('div', { class: 'st-half' }), h('div', { class: 'st-cap' }, '· ✦ ✦ ZUTOMAYO CARD ✦ ✦ ·'), h('div', { class: 'st-rule' }), h('div', { class: 'st-line' })), tags = [0, 1].flatMap(w => ['pc', 'ab', 'deck'].map(k => { const t = h('div', { class: 'sp-tag' }); t.w = w; t.k = k; return t }))
   /** Puts the fixed parts where the present view wants them. */
   function seat() {
     const set = (n, s, wide = s.w, hh = s.h) => Object.assign(n.style, { left: s.x + 'px', top: s.y + 'px', width: wide + 'px', height: hh + 'px' })
-    for (const z of zones) { const w = +z.dataset.w, k = z.dataset.k, s = spot(w, k); set(z, k === 'pc' && w ? { ...s, x: s.x + s.w - 104 } : s, k === 'pc' ? 104 : s.w) }
-    const on = simple(); mat.style.width = mat.style.height = ''; for (const w of [0, 1]) Object.assign(atks[w].style, on ? { left: `${field.atk[w].x - 33}px`, top: `${field.atk[w].y - 22}px` } : { left: '', top: '' }); if (!on) return
-    mat.style.height = field.H + 'px'; for (const s of slots) set(s, spot(s.w, s.k)); bars.forEach((b, w) => { set(b.el, field.hp[w]); b.size(field.hp[w]) }); for (const t of tags) { const s = spot(t.w, t.k); Object.assign(t.style, { left: `${s.x + (t.k === 'pc' ? t.w ? s.w - 26 : 26 : s.w / 2)}px`, top: `${s.y + s.h - 3}px` }) }
+    for (const z of zones) { const w = +z.dataset.w, k = z.dataset.k, s = spot(w, k); set(z, k === 'pc' && w ? { ...s, x: s.x + s.w - pcWide() } : s, k === 'pc' ? pcWide() : s.w) }
+    const on = simple(); mat.style.width = mat.style.height = ''; for (const w of [0, 1]) Object.assign(atks[w].style, stone() ? { left: `${field.atk[w].x}px`, top: `${field.atk[w].y}px` } : on ? { left: `${field.atk[w].x - 33}px`, top: `${field.atk[w].y - 22}px` } : { left: '', top: '' }); if (!on) return
+    mat.style.height = field.H + 'px'; for (const s of slots) set(s, spot(s.w, s.k)); (stone() ? dots : bars).forEach((b, w) => { set(b.el, field.hp[w]); b.size(field.hp[w]) }); day_.row(stone() && field.top * .56); if (stone()) { mat.style.setProperty('--band', field.top + 'px'); mat.style.setProperty('--mid', field.line + 'px'); el.classList.toggle('short', field.k < .74); names.forEach((n, w) => Object.assign(n.style, { left: field.side + 'px', top: field.name[w] + 'px', width: MW - 6 - field.side + 'px' })) } for (const t of tags) { const s = spot(t.w, t.k); Object.assign(t.style, stone() ? { left: `${s.x + s.w / 2}px`, top: `${s.y + s.h + 9}px` } : { left: `${s.x + (t.k === 'pc' ? t.w ? s.w - 26 : 26 : s.w / 2)}px`, top: `${s.y + s.h - 3}px` }) }
   }
-  const mat = h('div', { class: 'mat' }, h('div', { class: 'mat-under' }), h('div', { class: 'mat-face' }), dialArt, slots, zones, day_.el, bars.map(b => b.el), tags, glow, atks, ghost, medal, hps)
+  const mat = h('div', { class: 'mat' }, h('div', { class: 'mat-under' }), h('div', { class: 'mat-face' }), dialArt, ground, slots, zones, day_.el, bars.map(b => b.el), dots.map(b => b.el), names, tags, glow, atks, ghost, medal, hps)
   const table = h('div', { class: 'table' }, mat), say = h('div', { class: 'say' }), acts = h('div', { class: 'acts' }), scrim = h('div', { class: 'scrim' }), hand = h('div', { class: 'hand' }, scrim), banner = h('div', { class: 'banner', 'aria-live': 'polite' })
   const PACES = { slow: '0.5×', auto: '1×', fast: '2×', step: 'Step' }, speed = h('button', { class: 'ib text', 'aria-label': 'Speed', onclick: () => { state.pace = { slow: 'auto', auto: 'fast', fast: 'step', step: 'slow' }[state.pace] || 'auto'; save(); pace(); toast({ slow: 'Half speed', auto: 'Normal speed', fast: 'Fast', step: 'Step by step: tap Next when you are ready' }[state.pace]) } }), pace = () => { fast = state.pace === 'fast'; slow = state.pace === 'slow'; el.classList.toggle('slow', slow); if (live) live.rate = slow ? .5 : 1; speed.textContent = PACES[state.pace] || '1×'; speed.setAttribute('aria-pressed', String(state.pace !== 'auto')); if (state.pace !== 'step') nextStep?.() }; let nextStep = null
-  const VIEWS = { simple: 'Simple', '2d': '2D', '3d': '3D', live: 'Live' }, look = v => { state.view = v; save(); cam.home(); enterLive(); place() }, flat = h('button', { class: 'ib text', 'aria-label': 'Change the view', onclick: () => { look({ simple: '2d', '2d': '3d', '3d': 'live', live: 'simple' }[state.view]); toast({ simple: 'Simple view', '2d': 'Flat view', '3d': '3D view', live: 'Immersive view' }[state.view]) } })
+  const VIEWS = { stone: 'Concrete', simple: 'Arch', '2d': '2D', '3d': '3D', live: 'Live' }, look = v => { state.view = v; save(); cam.home(); enterLive(); place() }, flat = h('button', { class: 'ib text', 'aria-label': 'Change the view', onclick: () => { look({ stone: 'simple', simple: '2d', '2d': '3d', '3d': 'live', live: 'stone' }[state.view]); toast({ stone: 'Concrete view', simple: 'Arch view', '2d': 'Flat view', '3d': '3D view', live: 'Immersive view' }[state.view]) } })
   const el = h('div', { class: 'arena' }, h('div', { class: 'top' }, iconButton('more', 'Match menu', () => menu()), st[1], flat, speed), table, h('div', { class: 'low' }, st[0], say), hand, acts, banner)
   const close = layer(el, 'full arena-layer', () => { gone = true; removeEventListener('resize', place); watchSize.disconnect(); live?.end(); live = null; globalThis.Native?.awake?.(false); room?.end(); done() }); el.parentNode.back = () => { menu(); return true }
   addEventListener('resize', place)
@@ -81,7 +81,7 @@ export function arena(match, done) {
   const cam = { tilt: 37, yaw: 0, moved: false, last: 0,
     home() { this.tilt = 37; this.yaw = 0; this.aim() },
     aim() {
-      el.classList.toggle('simple', simple()); const deep = state.view === '3d', W_ = table.clientWidth, H_ = table.clientHeight; if (simple()) { const s = Math.min(1.15, W_ / MW), H = Math.max(360, H_ / s); if (field.H !== H) { field = plan(H); field.H = H } el.classList.remove('deep', 'live'); flat.textContent = VIEWS.simple; this.s = s; seat(); mat.style.transform = `translate(-50%,-50%) scale3d(${s},${s},${s})`; return }
+      el.classList.toggle('simple', simple()); el.classList.toggle('stone', stone()); const deep = state.view === '3d', W_ = table.clientWidth, H_ = table.clientHeight; if (simple()) { const s = Math.min(1.15, W_ / MW), H = Math.max(360, H_ / s); if (field.H !== H || field.stone !== stone()) { field = stone() ? stonePlan(H) : plan(H); field.H = H; field.stone = stone() } el.classList.remove('deep', 'live'); flat.textContent = VIEWS[state.view]; this.s = s; seat(); mat.style.transform = `translate(-50%,-50%) scale3d(${s},${s},${s})`; return }
       seat(); const s = deep ? Math.min(W_ / MW * .93, H_ / 330) : Math.min((W_ - 4) / MW, (H_ - 6) / (MH + 34)); el.classList.toggle('deep', deep); flat.textContent = VIEWS[state.view]; el.classList.toggle('live', state.view === 'live')
       this.s = s; mat.style.transform = deep ? `translate(-50%,-50%) translateY(${H_ * .02}px) rotateX(${this.tilt}deg) rotateZ(${this.yaw}deg) scale3d(${s},${s},${s})` : `translate(-50%,-50%) translateY(${17 * s}px) scale3d(${s},${s},${s})`
     } }
@@ -125,7 +125,7 @@ export function arena(match, done) {
     for (const w of [0, 1]) {
       const p = g.p[w], sign = w ? 1 : -1, high = deep ? 1.5 : .3, stack = (list, k, up, most) => list.slice(-most).forEach((i, n) => put(i, w, spot(w, k), { up, z: 1 + n * high }))
       stack([...p.deck].reverse(), 'deck', false, deep ? 12 : 3); stack(p.ab, 'ab', true, deep ? 8 : 3)
-      const pr = spot(w, 'pc'), step = p.pc.length > 1 ? Math.min(15, 57 / (p.pc.length - 1)) : 0; p.pc.forEach((i, n) => put(i, w, { ...pr, x: pr.x - sign * n * step }, { z: 1 + n * .6 }))
+      const pr = spot(w, 'pc'), step = p.pc.length > 1 ? Math.min(stone() ? 9 : 15, (stone() ? field.spread : 57) / (p.pc.length - 1)) : 0; p.pc.forEach((i, n) => put(i, w, { ...pr, x: pr.x - sign * n * step }, { z: 1 + n * .6 }))
       for (const k of ['a', 'b', 'c']) if (p[k]) put(p[k], w, spot(w, k), { z: 3, up: !p[k].hiddenNow })
       if (p.bz) { const r = spot(w, 'bz'), show = !p.bz.hiddenNow, stand = deep && show; put(p.bz, w, { ...r, y: r.y + sign * clash * 16, rot: w && !stand && !simple() ? 180 : 0 }, { z: 4 + clash * 46, up: show, lift: stand ? 20 : 0 }) }
       for (const i of p.extra || []) put(i, w, spot(w, 'b'), { z: 9 })
@@ -148,7 +148,7 @@ export function arena(match, done) {
       const a = atks[w], shut = g.p.some(x => x.bz?.hiddenNow); a.querySelector('b').textContent = g.turn && !shut ? v : ''; a.querySelector('span').textContent = !g.turn || shut ? '' : !p.bz ? 'Empty' : poor ? `Needs ✦${costOf(g, w, p.bz)}` : 'Attack'; a.classList.toggle('zero', !v); a.hidden = !g.turn || shut || !g.p.some(x => x.bz)
       const l = labels[w]; l.hidden = a.hidden || !p.bz; l.firstChild.textContent = v; l.lastChild.textContent = poor ? `Needs ✦${costOf(g, w, p.bz)}` : 'Attack'; for (const [n, k] of [[0, 'pc'], [1, 'ab']]) chips[w][n].replaceChildren(h('b', {}, k === 'pc' ? `Power ✦${pow}` : 'Abyss'), h('span', {}, `${p[k].length} ${p[k].length === 1 ? 'card' : 'cards'}`))
       if (p.c) node(p.c, w).classList.toggle('dim', !areaOn(g, w))
-      if (w && simple()) s.querySelector('.who').textContent = `${foe} ${g.night === w ? '☾' : '☀'} · ${p.hand.length} ${p.hand.length === 1 ? 'card' : 'cards'}`; bars[w].set(p.hp, `${w ? foe : 'You'} ${g.night === w ? '☾' : '☀'}`, g.turn > 0 && priority(g) === w); for (const t of tags) if (t.w === w) t.textContent = t.k === 'pc' ? `✦ ${pow}` : t.k === 'ab' ? `Abyss ${p.ab.length}` : `${p.deck.length}`
+      if (w && simple()) s.querySelector('.who').textContent = stone() ? `${p.hand.length} ${p.hand.length === 1 ? 'card' : 'cards'} in hand` : `${foe} ${g.night === w ? '☾' : '☀'} · ${p.hand.length} ${p.hand.length === 1 ? 'card' : 'cards'}`; dots[w].set(p.hp); { const who = w ? foe === 'CPU' ? 'CPU' : foe : 'YOU', n = names[w]; n.firstChild.textContent = who; n.style.setProperty('--fs', (who.length > 8 ? 15 : Math.min(42, 136 / who.length)) + 'px'); n.lastChild.textContent = `${g.night === w ? '☾ Night' : '☀ Day'}${g.turn > 0 && priority(g) === w ? ', first' : ''}` } bars[w].set(p.hp, `${w ? foe : 'You'} ${g.night === w ? '☾' : '☀'}`, g.turn > 0 && priority(g) === w); for (const t of tags) if (t.w === w) t.textContent = t.k === 'pc' ? `✦ ${pow}` : t.k === 'ab' ? `Abyss ${p.ab.length}` : `${p.deck.length}`
     }
     if (!clocking) day_.draw(g.pos)
     // The side of the clock you play for is the one nearest to you.
@@ -288,7 +288,7 @@ export function arena(match, done) {
   /** A Character is out and a new one was set: drag it to the middle to swap, or to the pile it belongs in. */
   const swapAsk = a => new Promise(r => {
     const c = card(a.i), old = card(a.out), pile_ = i => i.power ? 'pc' : 'ab', to = pile_(c), label = { pc: 'Power Charger', ab: 'Abyss' }
-    const mark = (k, text) => { const s = spot(ME, k), wide = k === 'pc' ? 104 : s.w; const m = h('div', { class: 'drop-spot', style: `left:${s.x}px;top:${s.y}px;width:${wide}px;height:${s.h}px` }, h('b', {}, text)); mat.append(m); return m }
+    const mark = (k, text) => { const s = spot(ME, k), wide = k === 'pc' ? pcWide() : s.w; const m = h('div', { class: 'drop-spot', style: `left:${s.x}px;top:${s.y}px;width:${wide}px;height:${s.h}px` }, h('b', {}, text)); mat.append(m); return m }
     const spots = [[mark('bz', 'Swap'), true], [mark(to, to === 'pc' ? 'Send to Power' : 'Send to Abyss'), false]], n = node(a.i, ME); n.classList.add('ask'); let held = null, lifted = null
     const end = v => { spots.forEach(([m]) => m.remove()); lifted?.remove(); n.classList.remove('ask', 'away'); n.onpointerdown = n.onpointermove = n.onpointerup = n.onpointercancel = null; acts.replaceChildren(); say.replaceChildren(); r(v) }
     /** The marked place under the finger, or the nearest one close by. */
@@ -316,7 +316,7 @@ export function arena(match, done) {
   const line = t => { log.push(`Turn ${g.turn}: ${t}`) }, who = w => w ? foe : 'You'
   async function say1(title, text, ms = 1100, cls = '') { banner.className = 'banner in ' + cls; banner.replaceChildren(h('b', {}, title), text ? h('p', {}, text) : ''); await wait(ms); banner.classList.remove('in') }
   const pop = (n, text, cls) => { const t = n.querySelector('.tag'); t.textContent = text; t.className = 'tag ' + cls; void t.offsetWidth; t.classList.add('go') }
-  function float(w, text, cls) { const at = field.hp[w], f = h('div', { class: 'float ' + cls, style: simple() ? `left:${at.x + at.w / 2}px;top:${at.y + at.h * .4}px` : `left:${CX}px;top:${w ? 150 : 272}px` }, text); mat.append(f); setTimeout(() => f.remove(), slow ? 2400 : 1200) }
+  function float(w, text, cls) { const at = field.hp[w], f = h('div', { class: 'float ' + cls, style: simple() ? `left:${at.x + at.w / 2 + (stone() ? 52 : 0)}px;top:${at.y + at.h * .4}px` : `left:${CX}px;top:${w ? 150 : 272}px` }, text); mat.append(f); setTimeout(() => f.remove(), slow ? 2400 : 1200) }
   let dialNow = null
   /** Chronos, the game's clock, opens in the middle of the mat: the orbits and star of the official art, a hand that
       follows the medal round its eighteen marks, and the sum of the cards' numbers in the centre. */

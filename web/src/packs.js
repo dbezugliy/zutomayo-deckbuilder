@@ -67,7 +67,7 @@ function boxScene(set, done) {
       flap hangs straight down, so it slides up along the inside of the front, and only unfolds once it is clear of it. */
   const TUCK = .5, ANGLE = 116
   function bend(o) {
-    lift = o; const peel = Math.min(1, o / .2), a = Math.max(0, (o - .16) / .84) * ANGLE, rad = a * Math.PI / 180, free = Math.asin(TUCK) * 180 / Math.PI + 4
+    box.classList.toggle('shut', o <= .16); lift = o; const peel = Math.min(1, o / .2), a = Math.max(0, (o - .16) / .84) * ANGLE, rad = a * Math.PI / 180, free = Math.asin(TUCK) * 180 / Math.PI + 4
     const fold = a <= free ? 90 + a : (90 + free) + (10 - 90 - free) * Math.min(1, (a - free) / (ANGLE - free)) ** .8
     set_('--seal', `${-90 + peel * 78}deg`); set_('--lid', `${a}deg`); set_('--tuck', `${-fold}deg`); return rad
   }
@@ -108,7 +108,7 @@ function opening(set, done, from) {
   const series = from?.series || (() => { const p = openPack(set, cards); return [{ pulled: p, fresh: record(set, [p])[0] }] })(), many = series.length > 1, order = ['N', 'R', 'SR', 'UR', 'SE']; let turn_ = 0
   let { pulled, fresh } = series[0]; const best = series.map(x => x.pulled.at(-1).rarity).sort((a, b) => order.indexOf(b) - order.indexOf(a))[0]
   const soon = k => series[k]?.pulled.forEach(c => image(full(c.id)).catch(() => {})); soon(0)
-  const [glow, glowRgb] = LIGHT[best], fx = sparks(), wrap = pack(set), crew = series.slice(1).map((_, i) => { const p = pack(set); p.classList.add('behind'); p.style.setProperty('--k', i + 1); return p }), hint = h('p', { class: 'hint' }, many ? 'Swipe across to tear all 10 open' : 'Swipe across the pack to tear it open'), trail = h('div', { class: 'trail' }), light = h('div', { class: 'leak' }), bg = h('div', { class: 'reveal-bg' }), label = h('div', { class: 'pull-label', 'aria-live': 'polite' })
+  const [glow, glowRgb] = LIGHT[best], fx = sparks(), wrap = pack(set), crew = series.slice(1).map((_, i) => { const p = pack(set); p.classList.add('behind'); p.style.setProperty('--k', i + 1); return p }), hint = h('p', { class: 'hint' }, many ? 'Swipe across to tear the front pack open' : 'Swipe across the pack to tear it open'), trail = h('div', { class: 'trail' }), light = h('div', { class: 'leak' }), bg = h('div', { class: 'reveal-bg' }), label = h('div', { class: 'pull-label', 'aria-live': 'polite' })
   let holder = h('div', { class: 'pack-hold' + (many ? ' many' : '') }, light, [...crew].reverse(), wrap, trail)
   const skip = h('button', { class: 'skip', onclick: () => finish() }, many ? 'All results' : 'Skip'), count = h('div', { class: 'pack-count' })
   const stage = h('div', { class: 'opening', style: `--glow:${glow}` }, bg, h('div', { class: 'rays' }), holder, fx.el, label, hint, skip, count, iconButton('close', 'Close', () => close(), 'x'))
@@ -136,7 +136,7 @@ function opening(set, done, from) {
   function show(piece) {
     const cuts = holes.map((q, i) => `<clipPath id="${uid}h${i}" clipPathUnits="objectBoundingBox"${i ? ` clip-path="url(#${uid}h${i - 1})"` : ''}><path d="${ALL}${dOf(q)}" clip-rule="evenodd"/></clipPath>`).join(''), rest = holes.length ? ` clip-path="url(#${uid}h${holes.length - 1})"` : ''
     clips.innerHTML = `<svg width="0" height="0">${cuts}<clipPath id="${uid}b" clipPathUnits="objectBoundingBox"${rest}><path d="${ALL}${piece ? dOf(piece) : ''}" clip-rule="evenodd"/></clipPath>${piece ? `<clipPath id="${uid}f" clipPathUnits="objectBoundingBox"${rest}><path d="${dOf(piece)}"/></clipPath>` : ''}</svg>`
-    for (const b of bodies) b.style.clipPath = `url(#${uid}b)`; for (const f of flaps) { f.hidden = !piece; if (piece) f.style.clipPath = `url(#${uid}f)` } if (piece) glowEl.style.clipPath = `url(#${uid}f)`; glowEl.style.opacity = piece ? 1 : 0
+    bodies[0].style.clipPath = `url(#${uid}b)`; flaps[0].hidden = !piece; if (piece) flaps[0].style.clipPath = `url(#${uid}f)`; if (piece) glowEl.style.clipPath = `url(#${uid}f)`; glowEl.style.opacity = piece ? 1 : 0
     // A bright rim of bare paper along both sides of the tear.
     const line = piece ? lineOf(path) : ''; edge.innerHTML = `<svg viewBox="0 0 100 198">${rims.map(l => `<path d="${l}" stroke="#fff" stroke-width=".9" opacity=".8"/>`).join('')}${line && `<path d="${line}" stroke="${glow}" stroke-width="5" opacity=".55" style="filter:blur(2px)"/><path d="${line}" stroke="#fff" stroke-width="1.1"/>`}</svg>`
   }
@@ -191,6 +191,16 @@ function opening(set, done, from) {
   }
   wrap.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && !ripped) { start = 'left'; path = [[0, .1], ...rough([0, .1], [1, .1])]; rip() } }; wrap.tabIndex = 0; wrap.setAttribute('role', 'button'); wrap.setAttribute('aria-label', 'Tear the pack open')
 
+  /** The other nine tear themselves along the same line, quickly, one after the other from front to back. */
+  async function others(piece, way) {
+    const mid = flap.style.transformOrigin
+    for (let i = 1; i < flaps.length; i++) {
+      const f = flaps[i], b = bodies[i]; f.hidden = false; f.style.clipPath = `url(#${uid}f)`; b.style.clipPath = `url(#${uid}b)`; f.style.transformOrigin = mid; sfx.rip(); buzz(14)
+      if (!still()) { const s = i % 2 ? 1 : -1; f.animate([{ transform: 'none', opacity: 1 }, { transform: way.replace(/translate\(([-\d.]+)vw,\s*([-\d.]+)vh\)/, (_, x, y) => `translate(${+x + s * 7}vw,${y}vh)`), opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.25,.3,.7,1)', fill: 'forwards' }); crew[i - 1].animate([{ translate: '0 34px' }, { translate: `${s * 3}px 28px`, offset: .35 }, { translate: '0 34px' }], { duration: 190 }) } else f.hidden = true
+      await wait(Math.max(70, 125 - i * 6)); if (over) return
+    }
+    await wait(330)
+  }
   async function rip() {
     if (ripped || piecesOff) return; piecesOff = true; trail.style.opacity = 0; hint.classList.add('gone'); sfx.rip(); buzz(40)
     // Finish the tear at the edge it was heading for, then let the smaller piece fly.
@@ -199,15 +209,13 @@ function opening(set, done, from) {
     show(piece); const mid = piece.reduce((a, p) => [a[0] + p[0] / piece.length, a[1] + p[1] / piece.length], [0, 0]), go_ = [mid[0] - .5, mid[1] - .5], len = Math.hypot(...go_) || 1, b = wrap.getBoundingClientRect(), centre = path[path.length >> 1]
     holes.push(piece); rims.push(lineOf(path)); const open = roomy(); if (open) { ripped = true; stage.classList.add('torn') }
     flap.style.transition = 'transform .6s cubic-bezier(.25,.3,.7,1),opacity .4s .2s'; flap.style.transformOrigin = `${mid[0] * 100}% ${mid[1] * 100}%`; void flap.offsetWidth; flap.style.transform = `perspective(900px) translate(${go_[0] / len * 95}vw,${go_[1] / len * 62}vh) rotateX(${go_[1] * 90}deg) rotateZ(${(go_[0] || .3) * 90}deg)`; flap.style.opacity = 0; glowEl.style.opacity = 0
-    // In a box of ten every torn strip flies off at once, each a little after the one in front.
-    flaps.slice(1).forEach((f, i) => { f.style.transition = `transform .6s ${i * 26}ms cubic-bezier(.25,.3,.7,1),opacity .3s ${240 + i * 26}ms`; f.style.transformOrigin = flap.style.transformOrigin; void f.offsetWidth; f.style.transform = flap.style.transform.replace(/translate\([^)]*\)/, `translate(${go_[0] / len * 95 + (i % 2 ? 1 : -1) * (8 + i * 5)}vw,${go_[1] / len * (62 - i * 3)}vh)`); f.style.opacity = 0 })
     if (!open) {
       // Only a corner is off, so the cards are still stuck inside.
       fx.burst(b.left + centre[0] * b.width, b.top + centre[1] * b.height, 10, [glow, '#fff'], 5, 4); light.style.opacity = 0; await wait(560); if (over) return; path = null; last = 0; piecesOff = false; whole(); hint.textContent = 'Not open enough yet. Tear off more.'; return
     }
     // Which way the cards come out: through the side that is open.
     away = Math.abs(go_[1]) * RATIO >= Math.abs(go_[0]) ? [0, Math.sign(go_[1]) || -1] : [Math.sign(go_[0]), 0]
-    fx.burst(b.left + centre[0] * b.width, b.top + centre[1] * b.height, best === 'SR' ? 40 : 90, best === 'SE' ? rainbow : [glow, '#fff'], 11); if (many) { await wait(620); if (over) return } go()
+    fx.burst(b.left + centre[0] * b.width, b.top + centre[1] * b.height, best === 'SR' ? 40 : 90, best === 'SE' ? rainbow : [glow, '#fff'], 11); if (many) { await wait(430); if (over) return; await others(piece, flap.style.transform); if (over) return } go()
   }
   // The cards. The first slides out of the pack by itself. Dragging slowly only shifts it a little, so the borders of
   // the cards behind show; a quick swipe sends it off and the next one is there. Only the last can be turned.
