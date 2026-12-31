@@ -69,7 +69,8 @@ export function arena(match, done) {
   const PACES = { slow: '0.5×', auto: '1×', fast: '2×', step: 'Step' }, speed = h('button', { class: 'ib text', 'aria-label': 'Speed', onclick: () => { state.pace = { slow: 'auto', auto: 'fast', fast: 'step', step: 'slow' }[state.pace] || 'auto'; save(); pace(); toast({ slow: 'Half speed', auto: 'Normal speed', fast: 'Fast', step: 'Step by step: tap Next when you are ready' }[state.pace]) } }), pace = () => { fast = state.pace === 'fast'; slow = state.pace === 'slow'; el.classList.toggle('slow', slow); if (live) live.rate = slow ? .5 : 1; speed.textContent = PACES[state.pace] || '1×'; speed.setAttribute('aria-pressed', String(state.pace !== 'auto')); if (state.pace !== 'step') nextStep?.() }; let nextStep = null
   const VIEWS = { arch: 'Arch', paper: 'Paper', '2d': '2D', '3d': '3D', live: 'Live' }, look = v => { state.view = v; save(); cam.home(); enterLive(); place() }, flat = h('button', { class: 'ib text', 'aria-label': 'Change the view', onclick: () => { look({ arch: 'paper', paper: '2d', '2d': '3d', '3d': 'live', live: 'arch' }[state.view]); toast({ arch: 'Arch view', paper: 'Paper theatre', '2d': 'Flat view', '3d': '3D view', live: 'Immersive view' }[state.view]) } })
   const bulb = iconButton('bulb', 'Hint: put out a good card', () => { if (canPlay()) picking.hint?.() }); bulb.classList.add('bulb')
-  const el = h('div', { class: 'arena' }, h('div', { class: 'top' }, h('div', { class: 'side' }, iconButton('more', 'Match menu', () => menu()), bulb), st[1], h('div', { class: 'side' }, flat, speed)), table, h('div', { class: 'low' }, st[0], say), hand, acts, banner)
+  const bar = h('div', { class: 'nav-room' }) // As high as the phone's own navigation bar.
+  const el = h('div', { class: 'arena' }, bar, h('div', { class: 'top' }, h('div', { class: 'side' }, iconButton('more', 'Match menu', () => menu()), bulb), st[1], h('div', { class: 'side' }, flat, speed)), table, h('div', { class: 'low' }, st[0], say), hand, acts, banner)
   const close = layer(el, 'full arena-layer', () => { gone = true; removeEventListener('resize', place); watchSize.disconnect(); live?.end(); live = null; globalThis.Native?.awake?.(false); room?.end(); done() }); el.parentNode.back = () => { menu(); return true }
   addEventListener('resize', place)
   // Whatever changes the room there is (the hand, the status bar, another view) lays the table out again.
@@ -183,7 +184,7 @@ export function arena(match, done) {
   const canPlay = () => picking && picking.kind !== 'done'
   function deal(now) {
     bulb.classList.toggle('on', !!(canPlay() && picking.hint))
-    const list = mine(), Wd = hand.clientWidth, foot = acts.offsetHeight - 62 + 6 + (up && acts.childElementCount ? 46 : 0), B = hand.clientHeight - foot, n = list.length; focus = Math.max(0, Math.min(n - 1, focus)); el.classList.toggle('up', up && n > 0)
+    const list = mine(), Wd = hand.clientWidth, foot = bar.offsetHeight + 6 + (up && acts.childElementCount ? 46 : 0), B = hand.clientHeight - foot, n = list.length; focus = Math.max(0, Math.min(n - 1, focus)); el.classList.toggle('up', up && n > 0)
     const big = Math.min(Wd * .56, (hand.clientHeight * .43) / 1.397), small = Math.min(94, Wd * .235, hand.clientHeight * .125), seen = new Set()
     list.forEach((i, k) => {
       let c = hands.get(i.u)
