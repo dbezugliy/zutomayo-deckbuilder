@@ -14,9 +14,9 @@ const pause = ms => new Promise(r => setTimeout(r, still() ? 0 : ms))
  * shut resolves when the two halves have met; open() slides them apart and takes everything away.
  */
 export function versus({ me, foe, sub }, gone) {
-  const side = (cls, label, name, girl, more) => { const b = h('b', {}, name); return { b, el: h('div', { class: 'half ' + cls }, h('img', { src: `battle/${girl}.webp`, alt: '', draggable: false }), h('div', { class: 'who' }, h('i', {}, label), b, more)) } }
+  const side = (cls, label, name, girl, more) => { const b = h('b', {}, name); return { b, el: h('div', { class: 'vs-half ' + cls }, h('img', { src: `battle/${girl}.webp`, alt: '', draggable: false }), h('div', { class: 'vs-who' }, h('i', {}, label), b, more)) } }
   const note = h('p', { role: 'status' }, sub), you = side('mine', 'YOU', me, 'luna'), them = side('theirs', 'RIVAL', foe, 'sun', note), vs = h('div', { class: 'vs' }, 'VS'), code = h('div', { class: 'vs-code' }), acts = h('div', { class: 'vs-acts' })
-  const el = h('div', { class: 'versus' + (foe ? '' : ' alone') }, them.el, you.el, h('div', { class: 'cut' }), vs, code, acts); let over = false
+  const el = h('div', { class: 'versus' + (foe ? '' : ' alone') }, them.el, you.el, h('div', { class: 'vs-cut' }), vs, code, acts); let over = false
   const close = layer(el, 'versus-layer dark', () => { if (!over) { over = true; gone?.() } }); if (!foe) acts.append(button('Cancel', () => close()))
   sfx.slide(); const shut = pause(330).then(() => { if (over) return; sfx.hit(70); buzz(35); el.classList.add('met') }).then(() => pause(260))
   return {

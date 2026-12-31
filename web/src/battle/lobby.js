@@ -1,5 +1,5 @@
 import { cards, byId, state, save } from '../store.js'
-import { h, icon, iconButton, button, sheet, toast } from '../ui.js'
+import { h, icon, iconButton, button, ask, sheet, toast } from '../ui.js'
 import { smallCase } from '../case.js'
 import { versus, crest } from './versus.js'
 import { Room } from './net.js'
@@ -48,10 +48,11 @@ export function lobby(settings) {
   const topCard = d => d.cover || Object.keys(d.cards).sort((a, b) => 'N R SR UR SE'.split(' ').indexOf(byId[b].rarity) - 'N R SR UR SE'.split(' ').indexOf(byId[a].rarity))[0]
   const change = ready => sheet('Your deck', close => h('div', { class: 'scroll' }, h('div', { class: 'deck-list', role: 'radiogroup', 'aria-label': 'Your deck' }, ready.map(d => h('button', { class: 'deck' + (d.id === chosen ? ' on' : ''), role: 'radio', 'aria-checked': String(d.id === chosen), onclick: () => { chosen = d.id; close(); draw() } }, h('span', { class: 'cover', style: `background-image:url(${thumb(topCard(d))})` }), h('span', { class: 'words' }, h('b', {}, d.name), h('span', {}, d.id === chosen ? 'Selected' : 'Tap to use')), dial(20, 48)))),
     ready.length < state.decks.length ? h('p', { class: 'quiet' }, 'Only decks with 20 cards can battle.') : '', h('div', { class: 'row end' }, button('Auto-build a deck', () => { close(); build() }))))
+  const discard = () => ask('Discard this match?', `Your match with “${state.match.mine.name}” against the CPU will be gone.`, 'Discard', () => { state.match = null; save(); draw() })
   const build = () => autoBuild(d => { chosen = d.id; draw() })
   const replays = () => { if (!state.replays.length) return toast('No saved replays yet. You can save one from the three dots in a match.'); let shut; sheet('Saved replays', close => { shut = close; return h('div', { class: 'scroll' }, replayList(r => { close(); arena({ watch: r.rec, g: null }, draw) }, () => { shut(); draw() }).slice(1)) }) }
   /** A row of choices; stars(v) puts sparkles over them. */
-  const choose = (label, options, on, act, stars) => h('div', { class: 'choose' + (stars ? ' starry' : ''), role: 'radiogroup', 'aria-label': label }, options.map(([v, t]) => h('button', { role: 'radio', 'aria-checked': String(v === on), onclick: () => { act(v); save(); draw() } }, stars && h('i', { 'aria-hidden': 'true' }, '✦'.repeat(stars(v))), t)))
+  const choose = (label, options, on, act, stars) => h('div', { class: 'pick-one' + (stars ? ' starry' : ''), role: 'radiogroup', 'aria-label': label }, options.map(([v, t]) => h('button', { role: 'radio', 'aria-checked': String(v === on), onclick: () => { act(v); save(); draw() } }, stars && h('i', { 'aria-hidden': 'true' }, '✦'.repeat(stars(v))), t)))
   function draw() {
     const ready = state.decks.filter(d => check({ ...d, pool: 'all' }, byId, state.owned).legal); if (!ready.some(d => d.id === chosen)) chosen = ready[0]?.id
     const m = state.match, d = ready.find(d => d.id === chosen), friend = state.rival === 'friend', change_ = () => ready.length ? change(ready) : build()
@@ -59,13 +60,13 @@ export function lobby(settings) {
     const fight = () => { if (!d) return build(); if (!friend) start(d); else if (role === 'host') connect(d); else join(d) }
     el.replaceChildren(...[
       h('div', { class: 'duel' }, h('div', { class: 'duel-in' },
-        h('img', { class: 'girl luna', src: 'battle/luna.webp', alt: '', draggable: false }), h('img', { class: 'girl sun', src: 'battle/sun.webp', alt: '', draggable: false }),
+        h('img', { class: 'duel-girl luna', src: 'battle/luna.webp', alt: '', draggable: false }), h('img', { class: 'duel-girl sun', src: 'battle/sun.webp', alt: '', draggable: false }),
         h('img', { class: 'duel-orbs', src: 'battle/orbs.webp', alt: '', draggable: false }),
         h('button', { class: 'shield', onclick: fight, 'aria-label': d ? 'Battle. Tap to start' : 'Build a deck first' }, crest(), h('b', {}, 'BATTLE'), h('span', {}, !d ? 'Build a deck first' : !friend ? 'Tap to start' : role === 'host' ? 'Tap to host' : 'Tap to join'), h('em', {}, 'VS')),
-        h('button', { class: 'side you', onclick: change_, 'aria-label': d ? `Your deck: ${d.name}. Change` : 'Build a deck' }, h('i', {}, 'YOU'), d ? smallCase(d.name) : h('span', { class: 'no-deck' }, icon('plus', 26)), h('b', {}, d ? d.name : 'No deck yet')),
-        h('div', { class: 'side foe' }, h('i', {}, 'RIVAL'), h('img', { src: 'art/back.webp', alt: '' }), h('b', {}, friend ? 'Friend' : 'CPU')))),
+        h('button', { class: 'duelist duel-you', onclick: change_, 'aria-label': d ? `Your deck: ${d.name}. Change` : 'Build a deck' }, h('i', {}, 'YOU'), d ? smallCase(d.name) : h('span', { class: 'no-deck' }, icon('plus', 26)), h('b', {}, d ? d.name : 'No deck yet')),
+        h('div', { class: 'duelist duel-foe' }, h('i', {}, 'RIVAL'), h('img', { src: 'art/back.webp', alt: '' }), h('b', {}, friend ? 'Friend' : 'CPU')))),
       h('h1', { class: 'logo', 'aria-label': 'Battle' }), iconButton('gear', 'Settings', settings),
-      m && h('button', { class: 'waiting', onclick: () => arena(state.match, draw) }, h('span', {}, `Match in progress, turn ${m.g.turn + 1}`), h('b', {}, 'Continue')),
+      m && h('div', { class: 'unfinished' }, h('button', { onclick: () => arena(state.match, draw) }, h('span', {}, `Match in progress, turn ${m.g.turn + 1}`), h('b', {}, 'Continue')), iconButton('close', 'Discard this match', discard)),
       choose('Opponent', [['cpu', 'CPU'], ['friend', 'A friend']], state.rival, v => { state.rival = v }),
       friend ? h('div', { class: 'friend-row' }, name, choose('Host or join', [['host', 'Host'], ['join', 'Join']], role, v => { role = v })) : choose('Difficulty', LEVELS.map((t, k) => [k, t]), state.level, v => { state.level = v }, v => v + 1),
       h('div', { class: 'lobby-acts' }, h('button', { onclick: replays }, 'Replays'), h('button', { onclick: change_ }, ready.length ? 'Change deck' : 'Auto-build a deck'))].filter(Boolean))

@@ -30,8 +30,8 @@ const REST = [-17, -30]
 /** One deck in the light. list: the decks, at: the id to start with, best(d): its cards, most beautiful first; open(d) shows the deck, add() makes a new one, chose(d) tells which one is on show. */
 export function spotlight(list, at, { best, open, add, chose }) {
   let i = Math.max(0, list.findIndex(d => d.id === at)), busy = false, turn = 0, box, bend = 0
-  const spot = h('div', { class: 'spot' }), stage = h('div', { class: 'stage', role: 'button', tabindex: 0 }, h('div', { class: 'beam' }), h('div', { class: 'floor-glow' }), spot), title = h('h2', {}), about = h('p', {})
-  const minis = list.map((d, k) => h('button', { class: 'mini', 'aria-label': d.name, onclick: () => pick(k) }, smallCase(d.name))), row = h('div', { class: 'case-row' }, minis, h('button', { class: 'mini fresh', 'aria-label': 'New deck', onclick: add }, icon('plus', 22)))
+  const spot = h('div', { class: 'case-spot' }), stage = h('div', { class: 'case-stage', role: 'button', tabindex: 0 }, h('div', { class: 'case-beam' }), h('div', { class: 'floor-glow' }), spot), title = h('h2', {}), about = h('p', {})
+  const minis = list.map((d, k) => h('button', { class: 'case-mini', 'aria-label': d.name, onclick: () => pick(k) }, smallCase(d.name))), row = h('div', { class: 'case-row' }, minis, h('button', { class: 'case-mini fresh', 'aria-label': 'New deck', onclick: add }, icon('plus', 22)))
   const el = h('div', { class: 'spotlight' }, stage, h('div', { class: 'spot-name', 'aria-live': 'polite' }, title, about), row)
   const lie = () => { box.style.setProperty('--rx', `${REST[0] + y}deg`); box.style.setProperty('--ry', `${REST[1] + x}deg`) }
   let x = 0, y = 0, X = 0, Y = 0, run = 0
@@ -45,9 +45,9 @@ export function spotlight(list, at, { best, open, add, chose }) {
     stage.setAttribute('aria-label', `${d.name}, ${c.n} of ${DECK_SIZE} cards. Open`)
     title.textContent = d.name; about.textContent = c.legal ? `${c.n} cards · swipe up to open` : c.n < DECK_SIZE ? `${c.n} of ${DECK_SIZE} cards` : 'Needs a look'; about.className = c.legal ? '' : 'todo'
     // The first card in the middle, the next ones beside it, left and right in turn.
-    const fan = ids.slice(0, n).map((id, k) => { const side = (k + 1 >> 1) * (k % 2 ? -1 : 1), a = (side + (n % 2 ? 0 : .5)) * 27, r = a * Math.PI / 180; return h('div', { class: 'risen', style: `--x:${(195 + Math.sin(r) * 168).toFixed(1)};--y:${(244 - Math.cos(r) * 176).toFixed(1)};--a:${(a * .8).toFixed(1)}deg;--k:${k};z-index:${5 - Math.abs(side)}` }, h('img', { src: full(id), alt: '', draggable: false })) })
+    const fan = ids.slice(0, n).map((id, k) => { const side = (k + 1 >> 1) * (k % 2 ? -1 : 1), a = (side + (n % 2 ? 0 : .5)) * 27, r = a * Math.PI / 180; return h('div', { class: 'case-card', style: `--x:${(195 + Math.sin(r) * 168).toFixed(1)};--y:${(244 - Math.cos(r) * 176).toFixed(1)};--a:${(a * .8).toFixed(1)}deg;--k:${k};z-index:${5 - Math.abs(side)}` }, h('img', { src: full(id), alt: '', draggable: false })) })
     box = deckCase(ids[0], c.n, d.name); x = y = X = Y = 0; lie()
-    const near = [-1, 1].map(s => list[i + s] && h('div', { class: 'near ' + (s < 0 ? 'l' : 'r') }, smallCase(list[i + s].name)))
+    const near = [-1, 1].map(s => list[i + s] && h('div', { class: 'case-near ' + (s < 0 ? 'l' : 'r') }, smallCase(list[i + s].name)))
     spot.replaceChildren(...[...near, ...fan, h('div', { class: 'main-case' }, box)].filter(Boolean))
     el.classList.remove('enter'); lid(0); if (!way) return
     spot.style.setProperty('--from', `${way * 70}px`); spot.classList.remove('come'); void spot.offsetWidth; spot.classList.add('come')
