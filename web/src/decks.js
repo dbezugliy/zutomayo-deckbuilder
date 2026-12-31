@@ -16,14 +16,14 @@ export function dial(n, size = 64) {
 }
 export function decks(settings) {
   const el = h('section', { class: 'tab decks' }); let at = state.decks[0]?.id
-  const show = d => { at = d.id; edit(d, draw) }
-  function draw() {
+  const show = d => { at = d.id; edit(d, () => draw(true)) }
+  function draw(back) {
     const light = spotlight(state.decks, at, { best, open: show, add: () => create(d => { at = d.id; draw() }), chose: d => at = d.id })
     el.replaceChildren(h('header', { class: 'bar' }, h('h1', {}, 'Decks'), iconButton('gear', 'Settings', settings)), light,
       h('div', { class: 'deck-acts' }, h('button', { onclick: () => autoBuild(d => { at = d.id; draw(); show(d) }) }, 'Auto-build'), h('button', { onclick: () => askText('Paste a deck', '', 'Make this deck', text => {
         const got = fromText(text, byId); if (!Object.keys(got).length) { toast('No card numbers found'); return false }
         const d = newDeck('Pasted deck', 'all'); d.cards = Object.fromEntries(Object.entries(got).map(([id, n]) => [id, Math.min(2, n)])); save(); at = d.id; draw(); show(d)
-      }, { many: true, hint: '4-061 x2\n1-001 x2' }) }, 'Paste a deck'))); light.start()
+      }, { many: true, hint: '4-061 x2\n1-001 x2' }) }, 'Paste a deck'))); light.start(back === true)
   }
   draw(); el.draw = draw; return el
 }
