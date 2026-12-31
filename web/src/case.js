@@ -1,6 +1,6 @@
-// The decks tab: one ZUTOMAYO CARD deck case for every deck, its name on masking tape. Hold a case and move your finger
-// to tilt it; swipe up and the velcro lets go, the flap swings back and you are in the deck.
-import { h, icon } from './ui.js'
+// The decks tab: one deck stands open in the light with its best cards risen out of the case, the others wait in a row below.
+// Move your finger to tilt the case, flick sideways for the next deck, swipe up or tap to open the deck.
+import { h, icon, attrColor } from './ui.js'
 import { buzz, byId, state } from './store.js'
 import { full, still } from './foil.js'
 import { check, DECK_SIZE } from './rules.js'
@@ -9,48 +9,64 @@ import { sfx } from './sound.js'
 const glide = (ms, f, ease = k => k < .5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2) => new Promise(done => { if (still()) { f(1); return done() } const t0 = performance.now(), step = t => { const k = Math.min(1, Math.max(0, (t - t0) / ms)); f(ease(k)); k < 1 ? requestAnimationFrame(step) : done() }; requestAnimationFrame(step) })
 const url = p => `url(${new URL(p, document.baseURI)})`
 
+function tapeOf(name) {
+  // Every strip of tape sits a little differently, always the same way for the same name.
+  const seed = [...name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7), wide = [...name].reduce((n, c) => n + (c.charCodeAt(0) > 0x2e80 ? 1.05 : .66), 0)
+  return h('div', { class: 'tape', style: `--r:${((seed % 50) / 10 - 2.5).toFixed(1)}deg;--fs:${Math.max(.066, Math.min(.118, .76 / wide)).toFixed(3)}` }, h('b', {}, name))
+}
 /** The case. bend(0..1) opens it: first the flap comes away from the front, then flap and top swing back together. */
 export function deckCase(cover, count, name) {
   const f = c => h('div', { class: 'dc-f ' + c }), cards = h('div', { class: 'dc-cards' }, Array.from({ length: Math.min(7, Math.ceil(count / 3)) }, (_, i) => h('i', { style: `--i:${i};${i ? '' : cover ? `background-image:${url(full(cover))}` : ''}` })))
-  // Every strip of tape sits a little differently, always the same way for the same name.
-  const seed = [...name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7), wide = [...name].reduce((n, c) => n + (c.charCodeAt(0) > 0x2e80 ? 1.05 : .66), 0)
-  const tape = h('div', { class: 'tape', style: `--r:${((seed % 50) / 10 - 2.5).toFixed(1)}deg;--fs:${Math.max(.066, Math.min(.118, .76 / wide)).toFixed(3)}` }, h('b', {}, name))
-  const front = f('front'); front.append(tape); const el = h('div', { class: 'dc' }, f('back'), f('left'), f('right'), f('floor'), f('in'), cards, front, h('div', { class: 'dc-top' }, h('i'), h('i'), h('div', { class: 'dc-flap' }, h('i'), h('i'))))
+  const front = f('front'); front.append(tapeOf(name)); const el = h('div', { class: 'dc' }, f('back'), f('left'), f('right'), f('floor'), f('in'), cards, front, h('div', { class: 'dc-top' }, h('i'), h('i'), h('div', { class: 'dc-flap' }, h('i'), h('i'))))
   el.bend = o => { const a = Math.min(1, o / .5), b = Math.max(0, (o - .42) / .58); el.style.setProperty('--flap', `${-90 + a * 104}deg`); el.style.setProperty('--top', `${-90 + b * 118}deg`) }; el.bend(0)
   return el
 }
 
-/** All the cases, two in a row. open(d, back) shows the deck and calls back when it is closed; add() makes a new one. */
-export function cases(list, coverOf, open, add) {
-  const el = h('div', { class: 'cases' }); let busy = false
-  for (const d of list) {
-    const c = check(d, byId, state.owned), box = deckCase(coverOf(d), c.n, d.name), slot = h('div', { class: 'slot', role: 'button', tabindex: 0, 'aria-label': `${d.name}, ${c.n} of ${DECK_SIZE} cards. Open` }, box)
-    const bay = h('div', { class: 'bay' }, slot, h('p', { class: c.legal ? '' : 'todo' }, c.legal ? `${c.n} cards` : c.n < DECK_SIZE ? `${c.n} of ${DECK_SIZE} cards` : 'Needs a look')); hold(bay, slot, box, d); el.append(bay)
-  }
-  el.append(h('div', { class: 'bay fresh' }, h('button', { class: 'slot new', onclick: add }, icon('plus', 26), h('span', {}, 'New deck'))))
+/** A closed case seen from one place only: just the three faces that show, each laid flat, so that a long row of them stays light. */
+const smallCase = name => h('div', { class: 'small-case' }, h('i', { class: 'r' }), h('i', { class: 't' }), h('i', { class: 'f' }, tapeOf(name)))
+const REST = [-17, -30]
 
-  function hold(bay, slot, box, d) {
-    // x and y are the tilt, X and Y where the finger wants it; the case follows softly and settles back when let go.
-    let from = null, x = 0, y = 0, X = 0, Y = 0, run = 0, flap = 0, moved = false
-    const show = () => { box.style.setProperty('--ry', `${x}deg`); box.style.setProperty('--rx', `${y}deg`) }, step = () => { x += (X - x) * .22; y += (Y - y) * .22; if (Math.abs(X - x) + Math.abs(Y - y) < .05) { x = X; y = Y; run = 0 } else run = requestAnimationFrame(step); show() }, go = () => { if (still()) { x = X; y = Y; show() } else run ||= requestAnimationFrame(step) }
-    const soft = (v, most) => Math.tanh(v / 95) * most, rest = () => { X = Y = 0; go(); if (flap) { const o = flap; flap = 0; glide(200, k => { if (!busy) box.bend(o * (1 - k)) }); sfx.press() } }
-    slot.onpointerdown = e => { if (busy || from) return; from = [e.clientX, e.clientY, e.timeStamp, e.pointerId]; moved = false; slot.setPointerCapture(e.pointerId) }
-    slot.onpointermove = e => {
-      if (!from || busy || e.pointerId !== from[3]) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (!moved && Math.hypot(dx, dy) < 6) return; moved = true
-      X = soft(dx, 30); Y = soft(-dy, 22); go()
-      // Pulled up, the velcro holds the flap for a moment. Then it gives.
-      const up = Math.abs(dx) < -dy ? Math.max(0, -dy - 34) : 0; if (up || flap) { flap = Math.min(.07, up * .0011); box.bend(flap) } if (up > 62) unfold()
-    }
-    slot.onpointerup = slot.onpointercancel = e => {
-      if (!from || e.pointerId !== from[3]) return; const dx = e.clientX - from[0], dy = e.clientY - from[1], ms = Math.max(16, e.timeStamp - from[2]); from = null; if (busy) return
-      if (e.type === 'pointerup' && ((!moved && ms < 350) || (-dy > 26 && -dy > Math.abs(dx) * 1.2 && -dy / ms > .3))) unfold(); else rest()
-    }
-    slot.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); unfold() } }
-    async function unfold() {
-      if (busy) return; busy = true; from = null; const o = flap; flap = 0; X = 0; Y = -16; go(); bay.classList.add('open'); sfx.velcro(); buzz(35)
-      await glide(480, k => box.bend(o + (1 - o) * k)); sfx.slide(); box.classList.add('up'); await new Promise(r => setTimeout(r, still() ? 0 : 260)); if (!el.isConnected) return
-      open(d, () => { box.classList.remove('up'); X = Y = 0; go(); glide(360, k => box.bend(1 - k)).then(() => { sfx.press(); buzz(12); bay.classList.remove('open'); busy = false }) })
-    }
+/** One deck in the light. list: the decks, at: the id to start with, best(d): its cards, most beautiful first; open(d) shows the deck, add() makes a new one, chose(d) tells which one is on show. */
+export function spotlight(list, at, { best, open, add, chose }) {
+  let i = Math.max(0, list.findIndex(d => d.id === at)), busy = false, turn = 0, box, bend = 1
+  const spot = h('div', { class: 'spot' }), stage = h('div', { class: 'stage', role: 'button', tabindex: 0 }, h('div', { class: 'beam' }), spot), title = h('h2', {}), about = h('p', {})
+  const minis = list.map((d, k) => h('button', { class: 'mini', 'aria-label': d.name, onclick: () => pick(k) }, smallCase(d.name))), row = h('div', { class: 'case-row' }, minis, h('button', { class: 'mini fresh', 'aria-label': 'New deck', onclick: add }, icon('plus', 22)))
+  const el = h('div', { class: 'spotlight' }, stage, h('div', { class: 'spot-name', 'aria-live': 'polite' }, title, about), row)
+  const lie = () => { box.style.setProperty('--rx', `${REST[0] + y}deg`); box.style.setProperty('--ry', `${REST[1] + x}deg`) }
+  let x = 0, y = 0, X = 0, Y = 0, run = 0
+  const step = () => { x += (X - x) * .22; y += (Y - y) * .22; if (Math.abs(X - x) + Math.abs(Y - y) < .05) { x = X; y = Y; run = 0 } else run = requestAnimationFrame(step); lie() }, go = () => { if (still()) { x = X; y = Y; lie() } else run ||= requestAnimationFrame(step) }
+
+  /** Puts deck i on the stage. way: the side it comes from, 0 when it simply stands there. */
+  function set(way) {
+    const d = list[i], my = ++turn; minis.forEach((m, k) => m.setAttribute('aria-current', String(k === i))); const m = minis[i]; if (m) row.scrollTo({ left: m.offsetLeft - row.clientWidth / 2 + m.offsetWidth / 2, behavior: way && !still() ? 'smooth' : 'instant' })
+    if (!d) { stage.setAttribute('aria-label', 'New deck'); stage.style.setProperty('--glow', attrColor('Darkness')); spot.replaceChildren(h('div', { class: 'floor-glow' }), h('div', { class: 'spot-new' }, icon('plus', 34))); title.textContent = 'Your first deck'; about.textContent = '20 cards, at most 2 of the same card'; return }
+    chose(d); const c = check(d, byId, state.owned), ids = best(d), n = Math.min(5, ids.length), many = {}; for (const id in d.cards) { const a = byId[id].attr; many[a] = (many[a] || 0) + d.cards[id] }
+    stage.style.setProperty('--glow', attrColor(Object.keys(many).sort((a, b) => many[b] - many[a])[0] || 'Darkness')); stage.setAttribute('aria-label', `${d.name}, ${c.n} of ${DECK_SIZE} cards. Open`)
+    title.textContent = d.name; about.textContent = c.legal ? `${c.n} cards · swipe up to open` : c.n < DECK_SIZE ? `${c.n} of ${DECK_SIZE} cards` : 'Needs a look'; about.className = c.legal ? '' : 'todo'
+    // The first card in the middle, the next ones beside it, left and right in turn.
+    const fan = ids.slice(0, n).map((id, k) => { const side = (k + 1 >> 1) * (k % 2 ? -1 : 1), a = (side + (n % 2 ? 0 : .5)) * 27, r = a * Math.PI / 180; return h('div', { class: 'risen', style: `--x:${(195 + Math.sin(r) * 168).toFixed(1)};--y:${(244 - Math.cos(r) * 176).toFixed(1)};--a:${(a * .8).toFixed(1)}deg;--k:${k};z-index:${5 - Math.abs(side)}` }, h('img', { src: full(id), alt: '', draggable: false })) })
+    box = deckCase(ids[0], c.n, d.name); x = y = X = Y = 0; lie()
+    const near = [-1, 1].map(s => list[i + s] && h('div', { class: 'near ' + (s < 0 ? 'l' : 'r') }, smallCase(list[i + s].name)))
+    spot.replaceChildren(...[...near, h('div', { class: 'floor-glow' }), ...fan, h('div', { class: 'main-case' }, box)].filter(Boolean))
+    const up = o => { bend = o; box.bend(o) }
+    if (!way || still()) { up(1); box.classList.add('up'); el.classList.add('risen-all'); return }
+    el.classList.remove('risen-all'); spot.style.setProperty('--from', `${way * 70}px`); spot.classList.remove('come'); void spot.offsetWidth; spot.classList.add('come'); up(0)
+    setTimeout(() => { if (my !== turn) return; sfx.velcro(); glide(380, k => { if (my === turn) up(k) }).then(() => { if (my === turn) { box.classList.add('up'); el.classList.add('risen-all') } }) }, 140)
   }
-  return el
+  function pick(k) { if (busy || k === i || !list[k]) return; const way = k > i ? 1 : -1; i = k; buzz(8); sfx.slide(); set(way) }
+  async function enter() {
+    if (busy) return; if (!list[i]) return add(); busy = true; const d = list[i]; turn++; X = 0; Y = -10; go(); box.bend(1); el.classList.add('risen-all', 'enter'); sfx.slide(); buzz(25)
+    await new Promise(r => setTimeout(r, still() ? 0 : 330)); if (el.isConnected) open(d); busy = false; el.classList.remove('enter'); X = Y = 0; go()
+  }
+
+  let from = null, moved = false; const soft = (v, most) => Math.tanh(v / 95) * most
+  stage.onpointerdown = e => { if (busy || from || !list[i]) return; from = [e.clientX, e.clientY, e.timeStamp, e.pointerId]; moved = false; stage.setPointerCapture(e.pointerId) }
+  stage.onpointermove = e => { if (!from || busy || e.pointerId !== from[3]) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (!moved && Math.hypot(dx, dy) < 6) return; moved = true; X = soft(dx, 34); Y = soft(-dy, 20); go(); if (-dy > 90 && -dy > Math.abs(dx) * 1.2) { from = null; enter() } }
+  stage.onpointerup = stage.onpointercancel = e => {
+    if (!from || e.pointerId !== from[3]) return; const dx = e.clientX - from[0], dy = e.clientY - from[1], ms = Math.max(16, e.timeStamp - from[2]), side = Math.abs(dx) > Math.abs(dy) * 1.2; from = null; X = Y = 0; go(); if (busy || e.type !== 'pointerup') return
+    if ((!moved && ms < 350) || (-dy > 26 && -dy > Math.abs(dx) * 1.2 && -dy / ms > .3)) enter(); else if (side && Math.abs(dx) > 34 && Math.abs(dx) / ms > .35) pick(i + (dx < 0 ? 1 : -1))
+  }
+  stage.onclick = () => { if (!list[i]) add() }
+  stage.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enter() } else if (e.key === 'ArrowRight') pick(i + 1); else if (e.key === 'ArrowLeft') pick(i - 1) }
+  el.start = () => set(0); return el
 }

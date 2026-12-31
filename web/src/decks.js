@@ -5,24 +5,25 @@ import { DECK_SIZE, ATTRS, KINDS, addCard, check, limit, total, toText, fromText
 import { thumb } from './foil.js'
 import { view } from './viewer.js'
 import { buildDeck, STYLES, SONGS } from './battle/ai.js'
-import { cases } from './case.js'
+import { spotlight } from './case.js'
 
-const coverOf = d => byId[d.cover] && d.cards[d.cover] ? d.cover : Object.keys(d.cards).sort((a, b) => ['N', 'R', 'SR', 'UR', 'SE'].indexOf(byId[b].rarity) - ['N', 'R', 'SR', 'UR', 'SE'].indexOf(byId[a].rarity))[0]
+/** The cards of a deck, the most beautiful first; the cover card always leads. */
+const best = d => { const rank = ['N', 'R', 'SR', 'UR', 'SE']; return Object.keys(d.cards).sort((a, b) => (b === d.cover) - (a === d.cover) || rank.indexOf(byId[b].rarity) - rank.indexOf(byId[a].rarity)) }
 /** Twenty marks around a dial, one for each card in the deck. */
 export function dial(n, size = 64) {
   const marks = Array.from({ length: DECK_SIZE }, (_, i) => { const a = i / DECK_SIZE * Math.PI * 2 - Math.PI / 2, c = Math.cos(a), s = Math.sin(a); return h('path', { d: `M${32 + c * 23} ${32 + s * 23}L${32 + c * 30} ${32 + s * 30}`, class: i < n ? 'on' : '' }) })
   return h('div', { class: 'dial', role: 'img', 'aria-label': `${n} of ${DECK_SIZE} cards`, style: `width:${size}px;height:${size}px` }, h('svg', { viewBox: '0 0 64 64' }, marks), h('b', {}, n))
 }
 export function decks(settings) {
-  const el = h('section', { class: 'tab decks' })
+  const el = h('section', { class: 'tab decks' }); let at = state.decks[0]?.id
+  const show = d => { at = d.id; edit(d, draw) }
   function draw() {
-    const boxes = cases(state.decks, coverOf, (d, back) => edit(d, () => { back(); setTimeout(draw, 420) }), () => create(draw)), top = el.scrollTop
-    el.replaceChildren(h('div', { class: 'logo', role: 'img', 'aria-label': 'ZUTOMAYO CARD' }), h('header', { class: 'bar' }, h('h1', {}, 'Decks'), iconButton('gear', 'Settings', settings)),
-      boxes, state.decks.length ? '' : h('p', { class: 'pad quiet' }, 'A deck has 20 cards, with at most 2 of the same card.'),
-      h('div', { class: 'row pad' }, button('Auto-build', () => autoBuild(d => { draw(); edit(d, draw) })), button('Paste a deck', () => askText('Paste a deck', '', 'Make this deck', text => {
+    const light = spotlight(state.decks, at, { best, open: show, add: () => create(d => { at = d.id; draw() }), chose: d => at = d.id })
+    el.replaceChildren(h('header', { class: 'bar' }, h('h1', {}, 'Decks'), iconButton('gear', 'Settings', settings)), light,
+      h('div', { class: 'deck-acts' }, h('button', { onclick: () => autoBuild(d => { at = d.id; draw(); show(d) }) }, 'Auto-build'), h('button', { onclick: () => askText('Paste a deck', '', 'Make this deck', text => {
         const got = fromText(text, byId); if (!Object.keys(got).length) { toast('No card numbers found'); return false }
-        const d = newDeck('Pasted deck', 'all'); d.cards = Object.fromEntries(Object.entries(got).map(([id, n]) => [id, Math.min(2, n)])); save(); draw(); edit(d, draw)
-      }, { many: true, hint: '4-061 x2\n1-001 x2' })))); el.scrollTop = top
+        const d = newDeck('Pasted deck', 'all'); d.cards = Object.fromEntries(Object.entries(got).map(([id, n]) => [id, Math.min(2, n)])); save(); at = d.id; draw(); show(d)
+      }, { many: true, hint: '4-061 x2\n1-001 x2' }) }, 'Paste a deck'))); light.start()
   }
   draw(); el.draw = draw; return el
 }
@@ -56,7 +57,7 @@ function create(done) {
     const name = h('input', { value: `Deck ${state.decks.length + 1}`, 'aria-label': 'Deck name', maxlength: 40 }); let pool = 'all'
     const have = Object.keys(state.owned).length, tip = h('p', { class: 'quiet' })
     const say = () => tip.textContent = pool === 'all' ? `Choose from all ${cards.length} cards.` : have ? `Choose only from the ${have} different cards you own.` : 'You have not marked any cards yet. Do that in Gallery, My cards.'
-    say(); const go = () => { const d = newDeck(name.value.trim() || 'Deck', pool); close(); done(); edit(d, done, true) }
+    say(); const go = () => { const d = newDeck(name.value.trim() || 'Deck', pool); close(); done(d); edit(d, () => done(d), true) }
     name.onkeydown = e => e.key === 'Enter' && go()
     return [name, seg([['all', 'All cards'], ['mine', 'Only my cards']], pool, v => { pool = v; say() }, 'Cards to build from'), tip, h('div', { class: 'row end' }, button('Cancel', () => close()), button('Create', go, 'main'))]
   })
