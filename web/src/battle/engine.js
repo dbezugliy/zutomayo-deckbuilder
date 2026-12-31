@@ -56,9 +56,10 @@ export const hasSong = (i, song) => card(i).name.endsWith(`(${song})`)
 export const attrOf = (g, w) => { const p = g.p[w]; return p.bz ? p.t.attr || card(p.bz).attr : null }
 
 /** Attack right now, with everything that has resolved so far, in the order it resolved. It never goes below 0. */
-export function attack(g, w) {
+/** The Attack now, or, for the display only, what it would be by night or by day. */
+export function attack(g, w, night = isNight(g)) {
   const p = g.p[w]; if (!p.bz || power(g, w) < costOf(g, w, p.bz)) return 0
-  const c = card(p.bz); let v = areaOn(g, w, '2nd_7') ? c.day : isNight(g) !== p.t.flip ? c.night : c.day
+  const c = card(p.bz); let v = areaOn(g, w, '2nd_7') ? c.day : night !== p.t.flip ? c.night : c.day
   for (const [k, n] of p.t.ops) v = k === 'set' ? n : Math.max(0, v + n)
   for (const s of [0, 1]) if (areaOn(g, s, '3rd_64')) v += p.hp
   return v

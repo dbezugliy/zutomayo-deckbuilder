@@ -163,11 +163,11 @@ export class Field {
   flash(color) { this.red ??= (() => { const d = document.createElement('div'); d.className = 'field-flash'; this.host.append(d); return d })(); this.red.style.background = `radial-gradient(circle,#0000 30%,#${new T.Color(color).getHexString()})`; this.red.animate([{ opacity: 0 }, { opacity: .85, offset: .15 }, { opacity: 0 }], { duration: 620 }) }
 
   touch() {
-    const el = this.r.domElement; let from = null, grab = null
+    const el = this.r.domElement; let from = null, grab = null, timer = 0
     const under = e => { const b = el.getBoundingClientRect(), r = new T.Raycaster(); r.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), this.cam); return r.intersectObjects([...this.cards.values()].map(c => c.g))[0]?.object.userData.c || null }
-    el.addEventListener('pointerdown', e => { from = [e.clientX, e.clientY, this.YAW, this.PITCH, false]; grab = under(e); if (grab && !this.loose(grab)) grab = null; try { el.setPointerCapture(e.pointerId) } catch {} })
-    el.addEventListener('pointermove', e => { if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (Math.hypot(dx, dy) > 9) from[4] = true; if (from[4] && grab) { grab.dy = Math.max(-1.6, Math.min(0, -dy * .012)); return } if (from[4]) { this.YAW = clamp(from[2] + dx * .0042, -1.1, 1.1); this.PITCH = clamp(from[3] + dy * .0035, -.35, .75) } })
-    const up = e => { if (!from) return; const f = from, g = grab; from = grab = null; if (g && f[4]) { g.dy = 0; if (e.type === 'pointerup' && e.clientY - f[1] > 45) this.undo(g); return } if (!f[4] && e.type === 'pointerup') this.tapped(under(e)); this.homeT = performance.now() }
+    el.addEventListener('pointerdown', e => { from = [e.clientX, e.clientY, this.YAW, this.PITCH, false]; clearTimeout(timer); { const c = under(e), b = el.getBoundingClientRect(); if (c) timer = setTimeout(() => { if (from && !from[4]) { from[4] = 'held'; this.hold?.(c, e.clientX - b.left, e.clientY - b.top) } }, 230) } grab = under(e); if (grab && !this.loose(grab)) grab = null; try { el.setPointerCapture(e.pointerId) } catch {} })
+    el.addEventListener('pointermove', e => { if (!from || from[4] === 'held') return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (Math.hypot(dx, dy) > 9) from[4] = true; if (from[4] && grab) { grab.dy = Math.max(-1.6, Math.min(0, -dy * .012)); return } if (from[4]) { this.YAW = clamp(from[2] + dx * .0042, -1.1, 1.1); this.PITCH = clamp(from[3] + dy * .0035, -.35, .75) } })
+    const up = e => { if (!from) return; const f = from, g = grab; from = grab = null; clearTimeout(timer); if (f[4] === 'held') return this.unhold?.(); if (g && f[4]) { g.dy = 0; if (e.type === 'pointerup' && e.clientY - f[1] > 45) this.undo(g); return } if (!f[4] && e.type === 'pointerup') this.tapped(under(e)); this.homeT = performance.now() }
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); this.held = () => !!from
   }
   resize() {

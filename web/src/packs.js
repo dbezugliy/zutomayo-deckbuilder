@@ -67,7 +67,7 @@ function boxScene(set, done) {
       flap hangs straight down, so it slides up along the inside of the front, and only unfolds once it is clear of it. */
   const TUCK = .5, ANGLE = 116
   function bend(o) {
-    box.classList.toggle('shut', o <= .16); lift = o; const peel = Math.min(1, o / .2), a = Math.max(0, (o - .16) / .84) * ANGLE, rad = a * Math.PI / 180, free = Math.asin(TUCK) * 180 / Math.PI + 4
+    box.classList.toggle('shut', o <= .16); box.classList.toggle('wide', o > .62); lift = o; const peel = Math.min(1, o / .2), a = Math.max(0, (o - .16) / .84) * ANGLE, rad = a * Math.PI / 180, free = Math.asin(TUCK) * 180 / Math.PI + 4
     const fold = a <= free ? 90 + a : (90 + free) + (10 - 90 - free) * Math.min(1, (a - free) / (ANGLE - free)) ** .8
     set_('--seal', `${-90 + peel * 78}deg`); set_('--lid', `${a}deg`); set_('--tuck', `${-fold}deg`); return rad
   }
@@ -146,13 +146,13 @@ function opening(set, done, from) {
   const at = e => { const b = wrap.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height] }
   /** How far across the pack a point is, from the edge where the tear began. */
   const far = q => ({ left: q[0], right: 1 - q[0], top: q[1], bottom: 1 - q[1] })[start]
-  const whole = () => { path = null; last = 0; for (const f of flaps) { f.style.transition = f.style.transform = ''; f.style.opacity = 1 } show(); light.style.opacity = 0; hint.classList.remove('gone') }
+  const whole = () => { path = null; last = 0; for (const f of flaps.slice(0, 1)) { f.style.transition = f.style.transform = ''; f.style.opacity = 1 } show(); light.style.opacity = 0; hint.classList.remove('gone') }
   /** Draws the tear as it is now, however long or short. */
   function fold() {
     const q = path.at(-1), { piece, hinge } = loose(); show(piece); const gone = far(q), flat = start === 'left' || start === 'right', up = path[0][flat ? 1 : 0] < .5, turn = Math.min(1, gone * 1.25)
     flap.style.transformOrigin = `${(q[0] + hinge[0]) * 50}% ${(q[1] + hinge[1]) * 50}%`
     flap.style.transform = flat ? `perspective(900px) rotateY(${(start === 'left' ? 1 : -1) * turn * 46}deg) rotateZ(${(start === 'left' ? 1 : -1) * (up ? 1 : -1) * turn * 15}deg)` : `perspective(900px) rotateX(${(start === 'top' ? -1 : 1) * turn * 40}deg) rotateZ(${(start === 'top' ? 1 : -1) * (up ? -1 : 1) * turn * 11}deg)`
-    for (const f of flaps.slice(1)) { f.style.transformOrigin = flap.style.transformOrigin; f.style.transform = flap.style.transform }
+    
     const b = wrap.getBoundingClientRect(), o = holder.getBoundingClientRect(); light.style.opacity = gone * .9; light.style.left = `${b.left - o.left + q[0] * b.width}px`; light.style.top = `${b.top - o.top + q[1] * b.height}px`; return gone
   }
   let away = [0, -1], piecesOff = false
@@ -191,13 +191,20 @@ function opening(set, done, from) {
   }
   wrap.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && !ripped) { start = 'left'; path = [[0, .1], ...rough([0, .1], [1, .1])]; rip() } }; wrap.tabIndex = 0; wrap.setAttribute('role', 'button'); wrap.setAttribute('aria-label', 'Tear the pack open')
 
-  /** The other nine tear themselves along the same line, quickly, one after the other from front to back. */
-  async function others(piece, way) {
+  /** The other nine tear themselves along the same line, quickly, one after the other from front to back. Each is drawn
+      once, as a torn pack and a loose strip, so that all the phone has to do then is move finished pictures. */
+  let ready = null
+  async function prepare(piece) {
+    const src = wrap.querySelector('.pack-img'), W_ = Math.round(wrap.offsetWidth * Math.min(devicePixelRatio || 1, 2)), H_ = Math.round(W_ * RATIO), trace = (x, q) => { q.forEach(([u, v], i) => x[i ? 'lineTo' : 'moveTo'](u * W_, v * H_)); x.closePath() }
+    const draw = (inner, dark) => { const c = h('canvas', { class: 'pack-pic' }); c.width = W_; c.height = H_; const x = c.getContext('2d'); if (inner) { x.beginPath(); trace(x, piece); x.clip() } x.drawImage(src, 0, 0, W_, H_); x.globalCompositeOperation = 'source-atop'; x.fillStyle = `rgba(6,4,14,${dark})`; x.fillRect(0, 0, W_, H_); x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; for (const q of inner ? holes.slice(0, -1) : holes) { x.beginPath(); trace(x, q); x.fill() } return c }
+    ready = []; for (const [i, p] of crew.entries()) { ready.push({ p, torn: draw(false, .035 * (i + 1)), strip: draw(true, .035 * (i + 1)) }); await new Promise(requestAnimationFrame) }
+  }
+  async function others(way) {
     const mid = flap.style.transformOrigin
-    for (let i = 1; i < flaps.length; i++) {
-      const f = flaps[i], b = bodies[i]; f.hidden = false; f.style.clipPath = `url(#${uid}f)`; b.style.clipPath = `url(#${uid}b)`; f.style.transformOrigin = mid; sfx.rip(); buzz(14)
-      if (!still()) { const s = i % 2 ? 1 : -1; f.animate([{ transform: 'none', opacity: 1 }, { transform: way.replace(/translate\(([-\d.]+)vw,\s*([-\d.]+)vh\)/, (_, x, y) => `translate(${+x + s * 7}vw,${y}vh)`), opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.25,.3,.7,1)', fill: 'forwards' }); crew[i - 1].animate([{ translate: '0 34px' }, { translate: `${s * 3}px 28px`, offset: .35 }, { translate: '0 34px' }], { duration: 190 }) } else f.hidden = true
-      await wait(Math.max(70, 125 - i * 6)); if (over) return
+    for (const [i, { p, torn, strip }] of ready.entries()) {
+      const s = i % 2 ? 1 : -1; p.classList.add('drawn'); p.append(torn); if (i % 2 === 0) sfx.rip(); buzz(12)
+      if (!still()) { strip.style.transformOrigin = mid; p.append(strip); strip.animate([{ transform: 'none', opacity: 1 }, { transform: way.replace(/translate\(([-\d.]+)vw,\s*([-\d.]+)vh\)/, (_, x, y) => `translate(${+x + s * 7}vw,${y}vh)`), opacity: 0 }], { duration: 400, easing: 'cubic-bezier(.25,.3,.7,1)', fill: 'forwards' }).onfinish = () => strip.remove() }
+      await wait(Math.max(70, 120 - i * 6)); if (over) return
     }
     await wait(330)
   }
@@ -215,7 +222,7 @@ function opening(set, done, from) {
     }
     // Which way the cards come out: through the side that is open.
     away = Math.abs(go_[1]) * RATIO >= Math.abs(go_[0]) ? [0, Math.sign(go_[1]) || -1] : [Math.sign(go_[0]), 0]
-    fx.burst(b.left + centre[0] * b.width, b.top + centre[1] * b.height, best === 'SR' ? 40 : 90, best === 'SE' ? rainbow : [glow, '#fff'], 11); if (many) { await wait(430); if (over) return; await others(piece, flap.style.transform); if (over) return } go()
+    fx.burst(b.left + centre[0] * b.width, b.top + centre[1] * b.height, many ? 26 : best === 'SR' ? 40 : 90, best === 'SE' ? rainbow : [glow, '#fff'], 11); if (many) { await wait(60); if (over) return; await Promise.all([prepare(piece), wait(380)]); if (over) return; await others(flap.style.transform); if (over) return } go()
   }
   // The cards. The first slides out of the pack by itself. Dragging slowly only shifts it a little, so the borders of
   // the cards behind show; a quick swipe sends it off and the next one is there. Only the last can be turned.
@@ -249,7 +256,7 @@ function opening(set, done, from) {
     async function leave(dir) { busy = true; foil.canZoom = false; foil.fixed = true; foil.glide = .19; foil.X = dir[0] * 2.6; foil.Y = -dir[1] * 2.6; foil.rz = -dir[0] * .4; label.classList.remove('in'); hint.classList.add('gone'); sfx.slide(); buzz(8); await wait(240); if (over) return; turn_ + 1 < series.length ? another() : finish() }
     /** The next pack of the box, already torn open, comes up and gives its cards. */
     async function another() {
-      removeEventListener('keydown', stage.keys); foil?.end(); under?.end(); foil = under = null; reveal.remove(); turn_++; ({ pulled, fresh } = series[turn_]); stage.className = 'opening torn'; bg.style.backgroundImage = ''; const p = crew[turn_ - 1]; p.classList.remove('behind'); p.querySelector('.pack-flap').remove(); holder = h('div', { class: 'pack-hold rise' }, p); stage.insertBefore(holder, fx.el); sfx.slide(); await wait(260); if (!over) go()
+      removeEventListener('keydown', stage.keys); foil?.end(); under?.end(); foil = under = null; reveal.remove(); turn_++; ({ pulled, fresh } = series[turn_]); stage.className = 'opening torn'; bg.style.backgroundImage = ''; const p = crew[turn_ - 1]; p.classList.remove('behind', 'drawn'); p.querySelectorAll('.pack-pic').forEach(x => x.remove()); p.querySelector('.pack-body').style.clipPath = bodies[0].style.clipPath; p.querySelector('.pack-flap').remove(); holder = h('div', { class: 'pack-hold rise' }, p); stage.insertBefore(holder, fx.el); sfx.slide(); await wait(260); if (!over) go()
     }
     function arrive() {
       const c = pulled[n], end = n === pulled.length - 1; tag(); if (c.rarity === 'R') { foil.flash = .3; fx.burst(innerWidth / 2, innerHeight / 2, 12, [LIGHT.R[0], '#fff'], 6, 5); sfx.good() }

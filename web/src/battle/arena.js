@@ -14,13 +14,14 @@ import { rulebook } from '../rulebook.js'
 import { record, newTurn, noteAnswer, upToNow } from './replay.js'
 import { saveReplay } from './replays.js'
 import { plan, hours, hpBar, stonePlan, dotBar } from './simple.js'
+import { markSvg } from './marks.js'
 
 const view = (c, list) => open_(c, list, null, true), clone = x => JSON.parse(JSON.stringify(x))
 
 const ME = 0, W = 100, H = 139.7
 const name = i => card(i).name
 /** The clock's own marks from the official mat: moons for night, suns for day. */
-const phase = p => h('i', { class: 'mark', style: `background-position:${p / 17 * 100}% 0` })
+const phase = p => { const n = h('i', { class: 'mark' }); n.innerHTML = markSvg(p); return n }
 export const spaceName = p => p === 0 ? 'midnight' : p === 9 ? 'noon' : nightAt(p) ? 'night' : 'day'
 
 // The mat is drawn 390 by 446 units, laid out like the official one: your half below, theirs turned to face them.
@@ -52,7 +53,7 @@ export function arena(match, done) {
   let field = plan(560), clocking = false; const stone = () => state.view === 'stone', simple = () => stone() || state.view === 'simple', pcWide = () => stone() ? field.at[0].pc.w + field.spread : 104, spot = (w, k) => simple() ? field.at[w][k] : onMatSpot(w, k)
   const status = w => h('div', { class: 'status ' + (w ? 'them' : 'me') }, h('b', { class: 'who' }), h('span', { class: 'hp' }), h('span', { class: 'pow' }), h('span', { class: 'left' }))
   const disc = cls => h('div', { class: 'disc ' + cls }, [0, 1, 2, 3, 4].map(z => h('i', { style: `transform:translateZ(${z}px)` })))
-  const st = [status(0), status(1)], medal = disc('medal'), ghost = h('div', { class: 'ghost', hidden: true }), hps = [disc('hpc'), disc('hpc')], atks = [0, 1].map(w => h('div', { class: 'atk ' + (w ? 'them' : 'me') }, h('i'), h('b'), h('span')))
+  const st = [status(0), status(1)], medal = disc('medal'), ghost = h('div', { class: 'ghost', hidden: true }), hps = [disc('hpc'), disc('hpc')], atks = [0, 1].map(w => h('div', { class: 'atk ' + (w ? 'them' : 'me') }, h('i'), h('b'), h('span'), h('div', { class: 'two' }, ['night', 'day'].map(n => h('p', { class: n }, h('i'), h('em'))))))
   const dialArt = h('div', { class: 'dial-art' }), zone = (w, k, label) => { const s = spot(w, k), wide = k === 'pc' ? 104 : s.w; return h('button', { class: 'zone', 'data-w': w, 'data-k': k, 'aria-label': `${w ? `${foe}'s` : 'Your'} ${label}`, style: `left:${w && k === 'pc' ? MW - 6.5 - 104 : s.x}px;top:${s.y}px;width:${wide}px;height:${s.h}px`, onclick: () => !cam.moved && (k === 'ab' || k === 'pc') && pile(w, k) }) }
   const glow = h('div', { class: 'glow-spot', hidden: true })
   const zones = [0, 1].flatMap(w => [zone(w, 'ab', 'Abyss'), zone(w, 'pc', 'Power Charger'), zone(w, 'deck', 'deck')]), slots = [0, 1].flatMap(w => ['bz', 'a', 'b', 'c', 'ab', 'pc', 'deck'].map(k => { const s = h('div', { class: `sp-slot k-${k} w${w}` }, k.length === 1 ? k.toUpperCase() : ''); s.w = w; s.k = k; return s })), day_ = hours(), bars = [hpBar(0), hpBar(1)], dots = [dotBar(0), dotBar(1)], names = [0, 1].map(w => h('div', { class: 'st-name ' + (w ? 'them' : 'me') }, h('b'), h('span'))), ground = h('div', { class: 'st-ground', 'aria-hidden': 'true' }, h('div', { class: 'st-half' }), h('div', { class: 'st-rule' }), h('div', { class: 'st-line' }), h('div', { class: 'st-line' }), h('div', { class: 'st-line' }), h('b', { class: 'st-word hp' }, 'HP'), h('b', { class: 'st-word at' }, 'ATTACK')), tags = [0, 1].flatMap(w => ['pc', 'ab', 'deck'].map(k => { const t = h('div', { class: 'sp-tag' }); t.w = w; t.k = k; return t }))
@@ -60,14 +61,15 @@ export function arena(match, done) {
   function seat() {
     const set = (n, s, wide = s.w, hh = s.h) => Object.assign(n.style, { left: s.x + 'px', top: s.y + 'px', width: wide + 'px', height: hh + 'px' })
     for (const z of zones) { const w = +z.dataset.w, k = z.dataset.k, s = spot(w, k); set(z, k === 'pc' && w ? { ...s, x: s.x + s.w - pcWide() } : s, k === 'pc' ? pcWide() : s.w) }
-    const on = simple(); mat.style.width = mat.style.height = ''; for (const w of [0, 1]) Object.assign(atks[w].style, stone() ? { left: `${field.atk[w].x}px`, top: `${field.atk[w].y}px` } : on ? { left: `${field.atk[w].x - 33}px`, top: `${field.atk[w].y - 22}px` } : { left: '', top: '' }); if (!on) return
+    const on = simple(); mat.style.width = mat.style.height = ''; for (const w of [0, 1]) Object.assign(atks[w].style, stone() ? { left: `${field.atk[w].x}px`, top: `${field.atk[w].y}px` } : on ? { left: `${field.atk[w].x - (w ? 52 : 0)}px`, top: `${field.atk[w].y - 46}px` } : { left: '', top: '' }); if (!on) return
     mat.style.height = field.H + 'px'; for (const s of slots) set(s, spot(s.w, s.k)); (stone() ? dots : bars).forEach((b, w) => { set(b.el, field.hp[w]); b.size(field.hp[w]) }); day_.row(stone() && field.top * .5); if (stone()) { mat.style.setProperty('--band', field.top + 'px'); mat.style.setProperty('--mid', field.line + 'px'); mat.style.setProperty('--side', field.side + 'px'); el.classList.toggle('short', field.k < .74); names.forEach((n, w) => Object.assign(n.style, { left: field.side + 'px', top: field.name[w] + 'px', width: MW - 6 - field.side + 'px' })) } for (const t of tags) { const s = spot(t.w, t.k); Object.assign(t.style, stone() ? { left: `${s.x + s.w / 2}px`, top: `${s.y + s.h + 9}px` } : { left: `${s.x + (t.k === 'pc' ? t.w ? s.w - 26 : 26 : s.w / 2)}px`, top: `${s.y + s.h - 3}px` }) }
   }
   const mat = h('div', { class: 'mat' }, h('div', { class: 'mat-under' }), h('div', { class: 'mat-face' }), dialArt, ground, slots, zones, day_.el, bars.map(b => b.el), dots.map(b => b.el), names, tags, glow, atks, ghost, medal, hps)
   const table = h('div', { class: 'table' }, mat), say = h('div', { class: 'say' }), acts = h('div', { class: 'acts' }), scrim = h('div', { class: 'scrim' }), hand = h('div', { class: 'hand' }, scrim), banner = h('div', { class: 'banner', 'aria-live': 'polite' })
   const PACES = { slow: '0.5×', auto: '1×', fast: '2×', step: 'Step' }, speed = h('button', { class: 'ib text', 'aria-label': 'Speed', onclick: () => { state.pace = { slow: 'auto', auto: 'fast', fast: 'step', step: 'slow' }[state.pace] || 'auto'; save(); pace(); toast({ slow: 'Half speed', auto: 'Normal speed', fast: 'Fast', step: 'Step by step: tap Next when you are ready' }[state.pace]) } }), pace = () => { fast = state.pace === 'fast'; slow = state.pace === 'slow'; el.classList.toggle('slow', slow); if (live) live.rate = slow ? .5 : 1; speed.textContent = PACES[state.pace] || '1×'; speed.setAttribute('aria-pressed', String(state.pace !== 'auto')); if (state.pace !== 'step') nextStep?.() }; let nextStep = null
   const VIEWS = { stone: 'Concrete', simple: 'Arch', '2d': '2D', '3d': '3D', live: 'Live' }, look = v => { state.view = v; save(); cam.home(); enterLive(); place() }, flat = h('button', { class: 'ib text', 'aria-label': 'Change the view', onclick: () => { look({ stone: 'simple', simple: '2d', '2d': '3d', '3d': 'live', live: 'stone' }[state.view]); toast({ stone: 'Concrete view', simple: 'Arch view', '2d': 'Flat view', '3d': '3D view', live: 'Immersive view' }[state.view]) } })
-  const el = h('div', { class: 'arena' }, h('div', { class: 'top' }, iconButton('more', 'Match menu', () => menu()), st[1], flat, speed), table, h('div', { class: 'low' }, st[0], say), hand, acts, banner)
+  const bulb = iconButton('bulb', 'Hint: put out a good card', () => { if (canPlay()) picking.hint?.() }); bulb.classList.add('bulb')
+  const el = h('div', { class: 'arena' }, h('div', { class: 'top' }, iconButton('more', 'Match menu', () => menu()), st[1], bulb, flat, speed), table, h('div', { class: 'low' }, st[0], say), hand, acts, banner)
   const close = layer(el, 'full arena-layer', () => { gone = true; removeEventListener('resize', place); watchSize.disconnect(); live?.end(); live = null; globalThis.Native?.awake?.(false); room?.end(); done() }); el.parentNode.back = () => { menu(); return true }
   addEventListener('resize', place)
   // Whatever changes the room there is (the hand, the status bar, another view) lays the table out again.
@@ -88,7 +90,7 @@ export function arena(match, done) {
   { let from = null
     // The mat goes where the finger takes it: the near half turns the opposite way from the far half.
     table.onpointerdown = e => { const m = mat.getBoundingClientRect(); from = [e.clientX, e.clientY, cam.yaw, cam.tilt, e.clientY > m.top + m.height * .42 ? -1 : 1]; cam.moved = false }
-    addEventListener('pointermove', table.drag = e => { if (!from || gone) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (!cam.moved && Math.hypot(dx, dy) < 9) return; cam.moved = true; if (state.view !== '3d') return; mat.classList.add('now'); cam.yaw = Math.max(-75, Math.min(75, from[2] + dx * .3 * from[4])); cam.tilt = Math.max(8, Math.min(64, from[3] + dy * .2 * from[4])); cam.aim() })
+    addEventListener('pointermove', table.drag = e => { if (!from || gone || big) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (!cam.moved && Math.hypot(dx, dy) < 9) return; cam.moved = true; if (state.view !== '3d') return; mat.classList.add('now'); cam.yaw = Math.max(-75, Math.min(75, from[2] + dx * .3 * from[4])); cam.tilt = Math.max(8, Math.min(64, from[3] + dy * .2 * from[4])); cam.aim() })
     addEventListener('pointerup', table.drop = e => { if (gone) { removeEventListener('pointermove', table.drag); removeEventListener('pointerup', table.drop); return } if (!from) return; from = null; mat.classList.remove('now'); if (!cam.moved) { if (e.timeStamp - cam.last < 320) cam.home(); cam.last = e.timeStamp; if (!e.target.closest?.('.bc,.zone')) hurry?.() } })
   }
   // The immersive view. Its world is only loaded when somebody wants to see it.
@@ -99,6 +101,7 @@ export function arena(match, done) {
     try {
       const { Field } = await import('./field.js'); if (gone || state.view !== 'live') return
       live = new Field(el, () => { const a = table.getBoundingClientRect(), b = el.getBoundingClientRect(); return (a.top + a.height * .5 - b.top) / b.height }, c => { if (c && (c.up || c.w === ME)) view(c.card); else if (c) toast('That card is face down'); else hurry?.() }, c => canPlay() && chosen.includes(c.u), c => takeBack(c.u))
+      live.hold = (c, x, y) => { if (!c.up && c.w !== ME) return; const b = el.getBoundingClientRect(); enlarge({ i: { id: c.card.id } }, { left: b.left + x - 40, top: b.top + y - 56, width: 80 }) }; live.unhold = () => big?.()
       live.pos = g.pos; live.rate = slow ? .5 : 1; live.drawn = () => { for (const w of [0, 1]) { const [x, y] = live.spot(w); labels[w].style.transform = `translate(${Math.max(34, Math.min(live.w - 34, x))}px,${Math.max(w ? 54 : 60, y - table.offsetTop)}px) translate(-50%,-100%)` } }; place()
     } catch (e) { console.error(e); live = null; state.view = '3d'; save(); toast('This phone can\'t show the immersive view'); place() } finally { opening_ = false }
   }
@@ -145,7 +148,7 @@ export function arena(match, done) {
       const p = g.p[w], s = st[w], v = attack(g, w), pow = power(g, w), poor = p.bz && pow < costOf(g, w, p.bz), [x, y] = track(w, p.hp)
       hps[w].style.transform = `translate3d(${x}px,${y}px,1px)`; hps[w].classList.toggle('low', p.hp <= 30); s.querySelector('.hp').textContent = `${p.hp} HP`; s.querySelector('.hp').classList.toggle('low', p.hp <= 30)
       s.querySelector('.pow').textContent = `✦ ${pow}`; s.querySelector('.pow').setAttribute('aria-label', `${pow} Power`); s.querySelector('.left').textContent = `Deck ${p.deck.length}`; s.classList.toggle('first', g.turn > 0 && priority(g) === w); s.querySelector('.who').textContent = `${w ? foe : 'You'} ${g.night === w ? '☾' : '☀'}`
-      const a = atks[w], shut = g.p.some(x => x.bz?.hiddenNow); a.querySelector('b').textContent = g.turn && !shut ? v : ''; a.classList.toggle('plain', !!p.bz && !poor); a.querySelector('span').textContent = !g.turn || shut ? '' : !p.bz ? 'Empty' : poor ? `Needs ✦${costOf(g, w, p.bz)}` : 'Attack'; a.classList.toggle('zero', !v); a.hidden = !g.turn || shut || !g.p.some(x => x.bz)
+      const a = atks[w], shut = g.p.some(x => x.bz?.hiddenNow); a.querySelector('b').textContent = g.turn && !shut ? v : ''; a.querySelectorAll('.two p').forEach((q, k) => { q.lastChild.textContent = p.bz ? attack(g, w, !k) : ''; q.classList.toggle('off', !k !== isNight(g)) }); a.classList.toggle('plain', !!p.bz && !poor); a.querySelector('span').textContent = !g.turn || shut ? '' : !p.bz ? 'Empty' : poor ? `Needs ✦${costOf(g, w, p.bz)}` : 'Attack'; a.classList.toggle('zero', !v); a.hidden = !g.turn || shut || !g.p.some(x => x.bz)
       const l = labels[w]; l.hidden = a.hidden || !p.bz; l.firstChild.textContent = v; l.lastChild.textContent = poor ? `Needs ✦${costOf(g, w, p.bz)}` : 'Attack'; for (const [n, k] of [[0, 'pc'], [1, 'ab']]) chips[w][n].replaceChildren(h('b', {}, k === 'pc' ? `Power ✦${pow}` : 'Abyss'), h('span', {}, `${p[k].length} ${p[k].length === 1 ? 'card' : 'cards'}`))
       if (p.c) node(p.c, w).classList.toggle('dim', !areaOn(g, w))
       if (w && simple()) s.querySelector('.who').textContent = stone() ? `${p.hand.length} ${p.hand.length === 1 ? 'card' : 'cards'} in hand` : `${foe} ${g.night === w ? '☾' : '☀'} · ${p.hand.length} ${p.hand.length === 1 ? 'card' : 'cards'}`; dots[w].set(p.hp); { const who = w ? foe === 'CPU' ? 'CPU' : foe : 'YOU', n = names[w]; n.firstChild.textContent = who; n.style.setProperty('--fs', (who.length > 8 ? 14 : Math.min(42, (MW - 8 - (field.side || 270)) / who.length / .99)).toFixed(1) + 'px'); n.classList.toggle('long', who.length > 8); n.lastChild.textContent = `${g.night === w ? '☾ Night' : '☀ Day'}${g.turn > 0 && priority(g) === w ? ', first' : ''}` } bars[w].set(p.hp, `${w ? foe : 'You'} ${g.night === w ? '☾' : '☀'}`, g.turn > 0 && priority(g) === w); for (const t of tags) if (t.w === w) t.textContent = t.k === 'pc' ? `✦ ${pow}` : t.k === 'ab' ? `Abyss ${p.ab.length}` : `${p.deck.length}`
@@ -169,6 +172,7 @@ export function arena(match, done) {
   const mine = () => g.p[ME].hand.filter(i => !chosen.includes(i.u) || picking?.kind === 'mulligan')
   const canPlay = () => picking && picking.kind !== 'done'
   function deal(now) {
+    bulb.classList.toggle('on', !!(canPlay() && picking.hint))
     const list = mine(), Wd = hand.clientWidth, foot = acts.offsetHeight - 62 + 6 + (up && acts.childElementCount ? 58 : 0), B = hand.clientHeight - foot, n = list.length; focus = Math.max(0, Math.min(n - 1, focus)); el.classList.toggle('up', up && n > 0)
     const big = Math.min(Wd * .56, (hand.clientHeight * .43) / 1.397), small = Math.min(94, Wd * .235, hand.clientHeight * .125), seen = new Set()
     list.forEach((i, k) => {
@@ -192,18 +196,18 @@ export function arena(match, done) {
   const tellFocus = () => { const i = mine()[Math.round(focus)]; if (i) tell(i) }
   function choose(i) {
     if (!canPlay()) return; if (picking.kind === 'mulligan') { chosen = chosen.includes(i.u) ? chosen.filter(u => u !== i.u) : [...chosen, i.u] }
-    else { if (chosen.length >= picking.max) chosen.pop(); chosen.push(i.u); if (chosen.length >= picking.max) { up = false; showTip() } }
+    else { if (chosen.length >= picking.max) chosen.pop(); chosen.push(i.u); picking.big = up; up = false; showTip() }
     buzz(14); sfx.flip(); picking.draw(); place(); if (up) tellFocus()
   }
+  /** Holding a card brings it up large in the middle of the screen, for as long as the finger stays down. */
+  let big = null; el.oncontextmenu = e => e.preventDefault()
+  function enlarge(c, r = c.getBoundingClientRect()) {
+      if (big) return; const b = el.getBoundingClientRect(), w = Math.min(b.width * .86, b.height * .74 / 1.397), x = (b.width - w) / 2, y = (b.height - w * 1.397) / 2, img = h('img', { class: 'held', src: full(c.i.id), alt: name(c.i), style: `width:${w}px;transform:translate(${x}px,${y}px)` }), shade = h('div', { class: 'held-shade' }); el.append(shade, img); buzz(10); sfx.slide()
+      const from = `translate(${r.left - b.left}px,${r.top - b.top}px) scale(${r.width / w})`, to = `translate(${x}px,${y}px) scale(1)`; img.animate([{ transform: from }, { transform: to }], { duration: still() ? 1 : 190, easing: 'cubic-bezier(.2,.9,.3,1.08)' }); if (c.style) c.style.opacity = 0
+      big = () => { big = null; shade.remove(); const a = img.animate([{ transform: to }, { transform: from }], { duration: still() ? 1 : 150, easing: 'ease-in', fill: 'forwards' }), end = () => { img.remove(); if (c.style) c.style.opacity = '' }; a.onfinish = end; setTimeout(end, 260) }
+  }
   {
-    let on = null, hold = 0, big = null
-    /** Holding a card brings it up large in the middle of the screen, for as long as the finger stays down. */
-    function enlarge(c) {
-      const b = el.getBoundingClientRect(), r = c.getBoundingClientRect(), w = Math.min(b.width * .86, b.height * .74 / 1.397), x = (b.width - w) / 2, y = (b.height - w * 1.397) / 2, img = h('img', { class: 'held', src: full(c.i.id), alt: name(c.i), style: `width:${w}px;transform:translate(${x}px,${y}px)` }), shade = h('div', { class: 'held-shade' }); el.append(shade, img); buzz(10); sfx.slide()
-      const from = `translate(${r.left - b.left}px,${r.top - b.top}px) scale(${r.width / w})`, to = `translate(${x}px,${y}px) scale(1)`; img.animate([{ transform: from }, { transform: to }], { duration: still() ? 1 : 190, easing: 'cubic-bezier(.2,.9,.3,1.08)' }); c.style.opacity = 0
-      big = () => { big = null; shade.remove(); const a = img.animate([{ transform: to }, { transform: from }], { duration: still() ? 1 : 150, easing: 'ease-in', fill: 'forwards' }), end = () => { img.remove(); c.style.opacity = '' }; a.onfinish = end; setTimeout(end, 260) }
-    }
-    hand.oncontextmenu = e => e.preventDefault()
+    let on = null, hold = 0
     hand.onpointerdown = e => { const c = e.target.closest('.hc'); if (!c && e.target !== scrim) return; hand.setPointerCapture(e.pointerId); clearTimeout(hold); if (c) hold = setTimeout(() => { if (on && !on.way) { on.way = 'held'; enlarge(c) } }, 230); on = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, c, way: '', f: focus, vx: 0, vy: 0, lx: e.clientX, ly: e.clientY, lt: e.timeStamp } }
     hand.onpointermove = e => {
       if (!on || on.id !== e.pointerId) return; const dx = e.clientX - on.x, dy = e.clientY - on.y, dt = Math.max(1, e.timeStamp - on.lt); on.vx = on.vx * .6 + (e.clientX - on.lx) / dt * .4; on.vy = on.vy * .6 + (e.clientY - on.ly) / dt * .4; on.lx = e.clientX; on.ly = e.clientY; on.lt = e.timeStamp
@@ -227,13 +231,15 @@ export function arena(match, done) {
     const c = card(i), w = g.p[ME].hand.includes(i) ? ME : null, need = w === ME ? mustPay(i) : 0, have = g.p[ME].ab.length
     say.replaceChildren(h('button', { class: 'about', onclick: () => view(c) }, attr(c.attr, 22), h('div', {}, h('b', {}, c.name), h('p', {}, [c.kind === 'Character' ? `Night ${c.night}, Day ${c.day}. ` : c.kind + '. ', `Cost ${c.cost ? '✦' + c.cost : 0}, clock ${c.clock}${c.power ? `, gives ✦${c.power}` : ''}.`]), c.effect && h('p', { class: 'fx' }, c.effect.replace('\n', ' ')), w === ME && c.cost > power(g, ME) && h('p', { class: 'warn' }, `You have ✦${power(g, ME)}, so ${c.kind === 'Character' ? 'it would have 0 Attack and no effect' : 'its effect would not work'}.`), need > have && h('p', { class: 'warn' }, `You would lose: it needs ${need} cards in your Abyss, and you have ${have}.`))))
   }
-  function takeBack(u) { if (!canPlay() || !chosen.includes(u)) return; chosen = chosen.filter(x => x !== u); sfx.slide(); buzz(10); picking.draw(); up = false; focus = Math.max(0, mine().findIndex(x => x.u === u)); showTip(); place() }
+  function takeBack(u) { if (!canPlay() || !chosen.includes(u)) return; chosen = chosen.filter(x => x !== u); sfx.slide(); buzz(10); picking.draw(); up = !!picking.big; focus = Math.max(0, mine().findIndex(x => x.u === u)); up ? tellFocus() : showTip(); place() }
   /** A card you have put out but not played yet: drag it down, towards you, and it goes back to your hand. */
   function pullBack(n, i) {
-    let from = null, ghost_ = null
+    let from = null, ghost_ = null, hold = 0, at = null; const drop_ = () => { clearTimeout(hold); at = null; if (n.held) { n.held = false; big?.() } }
+    n.addEventListener('pointerdown', e => { clearTimeout(hold); at = [e.clientX, e.clientY]; if (n.up && !n.classList.contains('ask')) hold = setTimeout(() => { if (!at || gone) return; cam.moved = true; n.held = true; try { n.setPointerCapture(e.pointerId) } catch {} enlarge(n) }, 230) })
+    n.addEventListener('pointermove', e => { if (at && !n.held && Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 9) { clearTimeout(hold); at = null } }); n.addEventListener('pointerup', drop_); n.addEventListener('pointercancel', drop_)
     n.addEventListener('pointerdown', e => { if (!canPlay() || !chosen.includes(i.u)) return; e.stopPropagation(); n.setPointerCapture(e.pointerId); from = [e.clientX, e.clientY, e.timeStamp]; cam.moved = false })
     n.addEventListener('pointermove', e => {
-      if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (!ghost_) { if (Math.hypot(dx, dy) < 9) return; cam.moved = true; const r = n.getBoundingClientRect(), b = el.getBoundingClientRect(); ghost_ = h('img', { class: 'lifted back', src: thumb(i.id), alt: '', style: `width:${r.width}px;left:${r.left - b.left}px;top:${r.top - b.top}px` }); el.append(ghost_); n.classList.add('away'); buzz(6) }
+      if (!from || n.held) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (!ghost_) { if (Math.hypot(dx, dy) < 9) return; cam.moved = true; const r = n.getBoundingClientRect(), b = el.getBoundingClientRect(); ghost_ = h('img', { class: 'lifted back', src: thumb(i.id), alt: '', style: `width:${r.width}px;left:${r.left - b.left}px;top:${r.top - b.top}px` }); el.append(ghost_); n.classList.add('away'); buzz(6) }
       ghost_.style.transform = `translate(${dx}px,${dy}px)`
     })
     const drop = e => { if (!from) return; const x0 = from[0], dy = e.clientY - from[1], fast_ = dy / Math.max(20, e.timeStamp - from[2]); from = null; if (!ghost_) return; ghost_.remove(); ghost_ = null; n.classList.remove('away'); if (e.type === 'pointerup' && (dy > 45 || (dy > 18 && fast_ > .4) || (simple() && Math.hypot(e.clientX - x0, dy) > 70))) takeBack(i.u) }
@@ -254,7 +260,7 @@ export function arena(match, done) {
     const zero = p.hand.some(i => card(i).kind === 'Character' && !card(i).cost)
     const tip = first ? zero ? 'Swipe a card up to play it. A Character with Power Cost 0 can attack right away.' : 'You have no Character with Power Cost 0. You still have to set 1 card, and your Attack is 0 this turn, so ' + the + ' hits you with full Attack. A card with Send to Power (✦) is a good pick: an Enchant goes straight to your Power Charger.'
       : max > 1 ? 'You lost the last battle, so you may set 1 or 2 cards. The first goes in A.' : simple() ? 'Drag a card up to set it. Tap one for a closer look.' : 'Swipe a card up to set it.'
-    const ok = h('button', { class: 'btn main', onclick: () => go() }), hint = room ? null : () => { const u = calm(() => think(g, ME, max, 1, lookDecks)); chosen = u; up = false; tell(p.hand.find(i => i.u === u[0])); picking.draw(); place() }
+    const ok = h('button', { class: 'btn main', onclick: () => go() }), hint = room ? null : () => { const u = calm(() => think(g, ME, max, 1, lookDecks)); chosen = u; up = false; picking.big = false; tell(p.hand.find(i => i.u === u[0])); picking.draw(); place() }
     picking = { kind: a.kind, max, hint, tip: () => h('p', { class: 'tip' }, chosen.length ? `${chosen.length < max ? 'You can add 1 more. ' : ''}To take a card back, drag it down.` : tip), draw: () => { ok.textContent = chosen.length < max ? 'Play just this one' : 'Play'; acts.replaceChildren(...(chosen.length ? [ok] : [])) } }
     picking.draw(); showTip(); focus = Math.max(0, p.hand.findIndex(i => card(i).cost <= power(g, ME))); up = !simple(); place(); first && !zero ? 0 : setTimeout(() => up && picking && tellFocus(), 1500)
     function go() {
@@ -349,10 +355,21 @@ export function arena(match, done) {
       if (parts.length) { dialNow = chronos(e.from); await wait(380); for (const q of parts) { await count(q, dialNow); if (gone) return; await go(q.n); await wait(130) } dialNow.done(); sfx.good(); await wait(900); dialNow.close(); dialNow = null }
       await go(n); paint(); line(`Clock: ${sum ? `${sum} = ${n}, ` : ''}now ${spaceName(e.to)}`); if (was !== nightAt(e.to)) await say1(nightAt(e.to) ? 'Night falls' : 'Day breaks', '', 620, 'shout'); else await wait(150)
   }
+  /** The cards the other side just put down, large and with their text, before anything happens with them. */
+  async function present(list) {
+    if (!list.length || gone) return; const w = Math.min(el.clientWidth * (list.length > 1 ? .43 : .66), el.clientHeight * .47 / 1.397), b = el.getBoundingClientRect()
+    const facts = c => [c.kind === 'Character' ? `Night ${c.night}, Day ${c.day}` : c.kind, `Cost ${c.cost ? '✦' + c.cost : 0}`, `Clock ${c.clock}`].join(' · ')
+    const parts = list.map(i => { const c = card(i), img = h('img', { src: full(c.id), alt: c.name, style: `width:${w}px;height:${w * 1.397}px` }); return { i, img, box: h('div', { class: 'pr-card', style: `width:${w}px` }, img, h('div', { class: 'pr-text' }, h('b', {}, c.name), h('small', {}, facts(c)), h('p', {}, c.effect ? c.effect.replace('\n', ' ') : 'No effect.'))) } })
+    const box = h('div', { class: 'present' + (list.length > 1 ? ' pair' : ''), role: 'button', 'aria-label': 'Go on' }, h('h3', {}, `${foe} played`), h('div', { class: 'pr-row' }, parts.map(p => p.box))); el.append(box); sfx.slide(); buzz(10)
+    if (!still()) for (const p of parts) { const n = els.get(p.i.u), r = n && !live && n.getBoundingClientRect(), t = p.img.getBoundingClientRect(); if (r?.width) p.img.animate([{ transform: `translate(${r.left + r.width / 2 - t.left - t.width / 2}px,${r.top + r.height / 2 - t.top - t.height / 2}px) scale(${r.width / t.width})` }, { transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.2,.85,.3,1.05)' }) }
+    const ms = Math.min(6500, 1900 + list.reduce((n, i) => n + (card(i).effect || '').length, 0) * 26) * (fast ? .5 : slow ? 1.7 : 1)
+    await new Promise(r => { const t = state.pace === 'step' ? 0 : setTimeout(r, ms); box.onclick = () => { clearTimeout(t); r() } }); if (!box.isConnected) return
+    box.style.pointerEvents = 'none'; if (!still()) await box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170 }).finished.catch(() => {}); box.remove()
+  }
   const show = {
     async redraw(e) { line(`${who(e.w)} redrew ${e.n}`); place(); if (e.w) await say1(`${foe} redraws ${e.n}`, '', 700) },
     async reveal(e) { for (const p of g.p) for (const k of ['bz', 'a', 'b']) if (p[k] && (e.first || k !== 'bz')) p[k].hiddenNow = true; place(); await wait(520); await say1('Yaa!', '', 380, 'shout'); for (const p of g.p) for (const k of ['bz', 'a', 'b']) if (p[k]) delete p[k].hiddenNow; sfx.flip(); buzz(14); place(); showLive('reveal')
-      for (const w of [0, 1]) line(`${who(w)} set ${(e.first ? [g.p[w].bz] : [g.p[w].a, g.p[w].b]).filter(Boolean).map(name).join(' and ')}`); await wait(850); await step(`You set ${(e.first ? [g.p[ME].bz] : [g.p[ME].a, g.p[ME].b]).filter(Boolean).map(name).join(' and ')}. ${foe} set ${(e.first ? [g.p[1].bz] : [g.p[1].a, g.p[1].b]).filter(Boolean).map(name).join(' and ')}.`, 'Next', readRow((e.first ? [g.p[1].bz] : [g.p[1].a, g.p[1].b]).filter(Boolean))) },
+      for (const w of [0, 1]) line(`${who(w)} set ${(e.first ? [g.p[w].bz] : [g.p[w].a, g.p[w].b]).filter(Boolean).map(name).join(' and ')}`); await wait(420); await present((e.first ? [g.p[1].bz] : [g.p[1].a, g.p[1].b]).filter(Boolean)); },
     async clock(e) {
       clocking = true; try { return await moveClock(e) } finally { clocking = false; if (!gone) paint() }
     },
@@ -393,7 +410,7 @@ export function arena(match, done) {
   /** The replay was saved here. */
   function stopped() { el.append(h('div', { class: 'result' }, h('div', {}, h('h2', {}, 'Replay'), h('p', {}, watch.end ? watch.end : `It was saved here, on turn ${Math.max(1, g.turn)}.`), button('Watch again', rewatch, 'main big'), button('Close', () => close(), 'big')))) }
   const rewatch = () => { g = clone(watch.start); clear(); play() }, keep_ = () => saveReplay(upToNow(match.rec, turnNow), Math.max(1, g.turn))
-  const clear = () => { el.querySelectorAll('.panel,.result,.coin,.drop-spot,.lifted,.chronos,.fly').forEach(x => x.remove()); for (const n of [...els.values(), ...hands.values()]) n.remove(); els.clear(); hands.clear(); up = false; pull = null; log.length = 0; chosen = []; picking = null; acts.replaceChildren(); say.replaceChildren(); banner.classList.remove('in') }
+  const clear = () => { el.querySelectorAll('.panel,.result,.coin,.present,.held,.held-shade,.drop-spot,.lifted,.chronos,.fly').forEach(x => x.remove()); for (const n of [...els.values(), ...hands.values()]) n.remove(); els.clear(); hands.clear(); up = false; pull = null; log.length = 0; chosen = []; picking = null; acts.replaceChildren(); say.replaceChildren(); banner.classList.remove('in') }
   const dealt = () => newMatch([match.mine.ids, room.foeIds], room.seed, undefined, room.seat)
   const fresh = cpuToo => { if (cpuToo) match.cpu = cpuDeck(match.level); match.flipped = false; g = newMatch([match.mine.ids, match.cpu.ids], (Math.random() * 2 ** 31) | 0); clear(); play() }
   function result() {
@@ -422,7 +439,7 @@ export function arena(match, done) {
   const theirDeck = () => sheet(room ? `${foe}'s deck` : `CPU deck: ${match.cpu.theme}`, shut => [h('div', { class: 'grid scroll' }, (room ? room.foeIds : match.cpu.ids).map(id => byId[id]).sort((a, b) => a.cost - b.cost).map((c, _, l) => h('button', { class: 'pic', 'aria-label': c.name, onclick: () => view(c, l) }, h('img', { src: thumb(c.id), alt: '' })))), h('div', { class: 'row end' }, button('Save it to my decks', () => { const d = newDeck(room ? `${foe}'s deck` : `CPU ${match.cpu.theme}`, 'all'); for (const id of room ? room.foeIds : match.cpu.ids) d.cards[id] = (d.cards[id] || 0) + 1; save(); shut(); toast('Saved to your decks') }, 'main'))])
   const menu = () => sheet('Match', shut => h('div', { class: 'menu' }, [
     ...(room || watch ? [] : [['Restart this match', () => fresh(false)], ['Play a new CPU deck', () => fresh(true)]]),
-    ...(watch ? [] : [['Save a replay', keep_]]), ['What happened so far', () => sheet('What happened', () => h('div', { class: 'scroll log' }, log.length ? [...log].reverse().map(t => h('p', {}, t)) : h('p', { class: 'quiet' }, 'Nothing yet.')))], ...(canPlay() && picking.hint ? [['Hint: put out a good card', () => picking?.hint?.()]] : []), [state.tutor ? 'Turn the tutorial off' : 'Turn the tutorial on', () => { state.tutor = !state.tutor; save(); if (canPlay()) { if (up) tellFocus(); else showTip() } else if (!state.tutor && !nextStep) say.replaceChildren(); place() }], ['How a turn works', help], ['Rulebook', () => rulebook()], ...Object.entries({ stone: 'Concrete view', simple: 'Arch view', '2d': 'Flat view', '3d': '3D view', live: 'Immersive view' }).filter(([k]) => k !== state.view).map(([k, t]) => [t, () => look(k)]),
+    ...(watch ? [] : [['Save a replay', keep_]]), ['What happened so far', () => sheet('What happened', () => h('div', { class: 'scroll log' }, log.length ? [...log].reverse().map(t => h('p', {}, t)) : h('p', { class: 'quiet' }, 'Nothing yet.')))], [state.tutor ? 'Turn the tutorial off' : 'Turn the tutorial on', () => { state.tutor = !state.tutor; save(); if (canPlay()) { if (up) tellFocus(); else showTip() } else if (!state.tutor && !nextStep) say.replaceChildren(); place() }], ['How a turn works', help], ['Rulebook', () => rulebook()],
     ...(watch ? [['Stop watching', () => close()]] : [room ? ['Leave', () => ask('Leave this match?', `${foe} wins if you leave now.`, 'Leave', () => close())] : ['Leave, and continue later', () => close()], ['Give up', () => ask('Give up?', 'The match ends here.', 'Give up', () => { if (g.over !== null) return; room?.quit(); g = { ...g, over: 1, why: 'quit' }; match.rec = upToNow(match.rec, turnNow); turnNow = null; match.rec.end = 'You gave up here.'; clear(); place(); result() })]]),
   ].map(([t, f]) => h('button', { onclick: () => { shut(); f() } }, t))))
   if (watch) g = clone(watch.start); else if (room) g = dealt(); else if (!g) { g = newMatch([match.mine.ids, match.cpu.ids], (Math.random() * 2 ** 31) | 0) }

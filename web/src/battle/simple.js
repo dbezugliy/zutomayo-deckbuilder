@@ -2,6 +2,7 @@
 // middle, three zones above and below them, and the mat's HP tracks down the sides. Night and day light the whole screen.
 import { h } from '../ui.js'
 import { nightAt, SPACES } from './engine.js'
+import { markSvg } from './marks.js'
 
 export const WIDE = 390
 const TRACK = 84 / 792 // The HP track as it is printed on the mat, width to height.
@@ -13,7 +14,7 @@ export function plan(H) {
   const t1 = y1 + low + 6, h1 = y4 - 12 - t1, t0 = y1 + low + zone1 * 1.397 + 26, h0 = H - 4 - t0, edge = Math.max(h1, h0) * TRACK + 16
   at[1] = { a: box(mid + step1 - zone1 / 2, y1, zone1), b: box(mid - zone1 / 2, y1, zone1), c: box(mid - step1 - zone1 / 2, y1, zone1), deck: box(edge + 3, y1 + low, zone1), pc: box(WIDE - 8 - zone1, y1 + low, zone1), bz: box(mid - char1 / 2, y2, char1), ab: box(WIDE - edge - 3 - zone1, y2 + char1 * .42, zone1) }
   at[0] = { a: box(mid - step0 - zone0 / 2, y4, zone0), b: box(mid - zone0 / 2, y4, zone0), c: box(mid + step0 - zone0 / 2, y4, zone0), deck: box(WIDE - edge - 3 - zone0, y4, zone0), pc: box(8, y4, zone0), bz: box(mid - char0 / 2, y3, char0), ab: box(edge + 3, y4 - gap - 8 - zone0 * 1.397, zone0) }
-  return { at, top, k, hp: [{ x: WIDE - 9 - h0 * TRACK, y: t0, w: h0 * TRACK, h: h0 }, { x: 9, y: t1, w: h1 * TRACK, h: h1 }], atk: [{ x: mid + char0 / 2 + 2, y: y3 + char0 * 1.397 * .76 }, { x: mid + char1 / 2 + 2, y: y2 + char1 * 1.397 * .76 }] }
+  return { at, top, k, hp: [{ x: WIDE - 9 - h0 * TRACK, y: t0, w: h0 * TRACK, h: h0 }, { x: 9, y: t1, w: h1 * TRACK, h: h1 }], atk: [{ x: mid + char0 / 2 + 4, y: y3 + char0 * 1.397 * .5 }, { x: mid - char1 / 2 - 4, y: y2 + char1 * 1.397 * .5 }] }
 }
 
 /** The concrete view: two halves that mirror each other at a dotted line. Both attacks and both 100s meet at the line,
@@ -28,7 +29,7 @@ export function stonePlan(H) {
 
 /** The hours. The present one is large in the middle; those to come wait on the right and pass over to the left. */
 export function hours() {
-  const art = (cls, p) => h('div', { class: 'hr ' + cls }, h('i', { style: `-webkit-mask-position:${p / 17 * 100}% 0;mask-position:${p / 17 * 100}% 0` })), marks = Array.from({ length: SPACES }, (_, p) => art(nightAt(p) ? 'night' : 'day', p)), lines = [4.5, 13.5].map(p => { const l = h('div', { class: 'hr-line' }); l.p = p; return l }), sum = h('b', { class: 'hr-sum' }), arch = h('div', { class: 'hr-arch' }), el = h('div', { class: 'hours', 'aria-hidden': 'true' }, arch, lines, marks, sum)
+  const art = (cls, p) => { const n = h('div', { class: 'hr ' + cls }); n.innerHTML = markSvg(p); return n }, marks = Array.from({ length: SPACES }, (_, p) => art(nightAt(p) ? 'night' : 'day', p)), lines = [4.5, 13.5].map(p => { const l = h('div', { class: 'hr-line' }); l.p = p; return l }), sum = h('b', { class: 'hr-sum' }), arch = h('div', { class: 'hr-arch' }), el = h('div', { class: 'hours', 'aria-hidden': 'true' }, arch, lines, marks, sum)
   // All of them stand on one round arch, with the present hour at the top of it.
   const R = 430, TOP = 33, near = p => ((p - now + 9 + SPACES * 3) % SPACES) - 9, turn = o => Math.sign(o) * (Math.abs(o) <= 1 ? Math.abs(o) * 10.6 : 10.6 + (Math.abs(o) - 1) * 4.85), place = o => { const a = turn(o) * Math.PI / 180; return [WIDE / 2 + R * Math.sin(a), TOP + R * (1 - Math.cos(a))] }; let now = 0, run = 0, flat = false
   arch.innerHTML = `<svg viewBox="0 0 390 100" fill="none" stroke="currentColor"><circle cx="195" cy="${TOP + R}" r="${R + 25}" stroke-width="1.2"/><circle cx="195" cy="${TOP + R}" r="${R + 21.5}" stroke-width=".7"/><circle cx="195" cy="${TOP + R}" r="${R - 21}" stroke-width=".8" stroke-dasharray="1.5 5"/></svg>`
@@ -51,16 +52,18 @@ export function hours() {
   draw(0); return { el, draw, go, sum, /** The height of the straight row, or false for the arch. */ row(y) { if (flat !== y) { flat = y; draw(now) } }, get now() { return now } }
 }
 
-/** HP as on the mat: the printed track from 100 down to 0, and the round counter that lies on it. */
+/** HP as on the mat: the printed track and the round counter that lies on it. Your 0 is at the bottom, theirs at the top,
+    as it is for two players who face each other. The numbers are the mat's own, cut out one by one. */
 export function hpBar(w) {
-  const mag = h('div', { class: 'sp-mag' }), n = h('b'), who = h('span'), el = h('div', { class: 'sp-hp ' + (w ? 'them' : 'me') }, h('div', { class: 'sp-track' }), mag, n, who); let w_ = 30, h_ = 280, now = null
-  const lay = () => { const m = Math.round(Math.max(w_ * 1.4, 42)), y = h_ * (.913 - Math.max(0, Math.min(100, now ?? 100)) / 100 * .853); el.style.setProperty('--m', m + 'px'); mag.style.transform = n.style.transform = `translate(${Math.round(w_ / 2 - m / 2)}px,${Math.round(y - m / 2)}px)` }
+  const mag = h('div', { class: 'sp-mag' }), n = h('b'), who = h('span'), at = v => .06 + (100 - v) / 100 * .853, place = v => w ? 1 - at(v) : at(v)
+  const cut = (y, to, wide) => h('i', { style: `top:${to * 100}%;--y:${y};--n:${wide}` }), track = h('div', { class: 'sp-track' }, Array.from({ length: 11 }, (_, i) => h('u', { style: `top:${place(i * 10) * 100}%` })), Array.from({ length: 11 }, (_, i) => cut(at(i * 10), place(i * 10), .62)), cut(.98, w ? .021 : .979, .7))
+  const el = h('div', { class: 'sp-hp ' + (w ? 'them' : 'me') }, track, mag, n, who); let w_ = 30, h_ = 280, now = null
+  const lay = () => { const m = Math.round(Math.max(w_ * 1.4, 42)), y = h_ * place(Math.max(0, Math.min(100, now ?? 100))); el.style.setProperty('--m', m + 'px'); mag.style.transform = n.style.transform = `translate(${Math.round(w_ / 2 - m / 2)}px,${Math.round(y - m / 2)}px)` }
   return { el,
     /** The counter's place is worked out in whole pixels from the size plan() gave the track. */
-    size(s) { w_ = s.w; h_ = s.h; el.classList.remove('moving'); lay() },
+    size(s) { w_ = s.w; h_ = s.h; el.style.setProperty('--w', w_ + 'px'); el.style.setProperty('--h', h_ + 'px'); el.classList.remove('moving'); lay() },
     set(hp, name, first) { if (hp !== now) { el.classList.toggle('moving', now !== null); now = hp; lay() } n.textContent = hp; who.textContent = name; el.classList.toggle('low', hp <= 30); el.classList.toggle('first', first) } }
 }
-
 /** HP on the concrete: a dot for every ten and the present value in a large circle. The 0 is at your far end of the table. */
 export function dotBar(w) {
   const dots = Array.from({ length: 11 }, () => h('i')), big = h('b'), zero = h('span', { class: 'z' }, '0'), el = h('div', { class: 'st-hp ' + (w ? 'them' : 'me') }, dots, big, zero); let h_ = 178, now = null
