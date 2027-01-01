@@ -38,7 +38,7 @@ export function spotlight(list, at, { open, add, chose }) {
     stage.setAttribute('aria-label', `${d.name}, ${c.n} of ${DECK_SIZE} cards. Open`)
     facts.replaceChildren(c.legal ? '' : h('p', { class: 'todo' }, c.n < DECK_SIZE ? `${c.n} of ${DECK_SIZE} cards` : 'Needs a look'), deckStats(d)); sums.replaceChildren(deckTable(d))
     box = deckCase(ids[0], c.n); x = y = X = Y = 0; lie()
-    spot.replaceChildren(h('div', { class: 'floor-shade' }), h('div', { class: 'main-case' }, box))
+    spot.replaceChildren(h('div', { class: 'floor-shade' }), h('div', { class: 'main-case' }, box), h('div', { class: 'swipe-hint', 'aria-hidden': 'true' }, h('i'), h('span', {}, 'Swipe up to open')))
     el.classList.remove('enter'); lid(0); if (!way) return
     spot.style.setProperty('--from', `${way * 60}px`); spot.classList.remove('come'); void spot.offsetWidth; spot.classList.add('come')
   }
