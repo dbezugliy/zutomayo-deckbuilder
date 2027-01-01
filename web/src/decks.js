@@ -6,9 +6,8 @@ import { thumb } from './foil.js'
 import { view } from './viewer.js'
 import { buildDeck, STYLES, SONGS } from './battle/ai.js'
 import { spotlight } from './case.js'
+import { changeSticker } from './sticker.js'
 
-/** The cards of a deck, the most beautiful first; the cover card always leads. */
-const best = d => { const rank = ['N', 'R', 'SR', 'UR', 'SE']; return Object.keys(d.cards).sort((a, b) => (b === d.cover) - (a === d.cover) || rank.indexOf(byId[b].rarity) - rank.indexOf(byId[a].rarity)) }
 /** Twenty marks around a dial, one for each card in the deck. */
 export function dial(n, size = 64) {
   const marks = Array.from({ length: DECK_SIZE }, (_, i) => { const a = i / DECK_SIZE * Math.PI * 2 - Math.PI / 2, c = Math.cos(a), s = Math.sin(a); return h('path', { d: `M${32 + c * 23} ${32 + s * 23}L${32 + c * 30} ${32 + s * 30}`, class: i < n ? 'on' : '' }) })
@@ -17,8 +16,9 @@ export function dial(n, size = 64) {
 export function decks(settings) {
   const el = h('section', { class: 'tab decks' }); let at = state.decks[0]?.id
   const show = d => { at = d.id; edit(d, () => draw(true)) }
+  const fresh = () => create(d => { at = d.id; draw() })
   function draw(back) {
-    const light = spotlight(state.decks, at, { best, open: show, add: () => create(d => { at = d.id; draw() }), chose: d => at = d.id })
+    const light = spotlight(state.decks, at, { open: show, add: fresh, chose: d => at = d.id })
     el.replaceChildren(h('header', { class: 'bar' }, h('h1', {}, 'Decks'), iconButton('gear', 'Settings', settings)), light,
       h('div', { class: 'deck-acts' }, h('button', { onclick: () => autoBuild(d => { at = d.id; draw(); show(d) }) }, 'Auto-build'), h('button', { onclick: () => askText('Paste a deck', '', 'Make this deck', text => {
         const got = fromText(text, byId); if (!Object.keys(got).length) { toast('No card numbers found'); return false }
@@ -82,7 +82,7 @@ function edit(d, done, adding = false) {
   function show(add) { adding = add; tabs.replaceChildren(seg([[false, 'Deck'], [true, 'Add cards']], add, show, 'View')); list.hidden = add; pool.hidden = !add; add ? pool.draw() : deckList(); body.scrollTop = 0 }
   const menu = () => sheet(d.name, close => h('div', { class: 'menu' },
     h('p', {}, 'Build from'), seg([['all', 'All cards'], ['mine', 'Only my cards']], d.pool, v => { setPool(v) }, 'Build from'),
-    [['Choose cover card', () => { close(); cover() }], ['Copy as text', () => { copy(`${d.name}\n${toText(d.cards, byId)}`); close(); toast('Copied') }], ['Duplicate', () => { const n = newDeck(d.name + ' copy', d.pool); n.cards = { ...d.cards }; n.cover = d.cover; save(); close(); toast('Duplicated') }],
+    [['Change sticker', () => { close(); changeSticker(d, () => {}) }], ['Choose cover card', () => { close(); cover() }], ['Copy as text', () => { copy(`${d.name}\n${toText(d.cards, byId)}`); close(); toast('Copied') }], ['Duplicate', () => { const n = newDeck(d.name + ' copy', d.pool); n.cards = { ...d.cards }; n.cover = d.cover; save(); close(); toast('Duplicated') }],
       ['Delete deck', () => { close(); ask('Delete this deck?', `“${d.name}” will be gone for good.`, 'Delete', () => { state.decks.splice(state.decks.indexOf(d), 1); save(); leave() }) }]].map(([t, f]) => h('button', { onclick: f }, t))))
   const cover = () => { const ids = Object.keys(d.cards); if (!ids.length) return toast('Add cards first'); sheet('Cover card', close => h('div', { class: 'grid scroll' }, ids.map(id => h('button', { class: 'pic', 'aria-label': byId[id].name, onclick: () => { d.cover = id; changed(); close() } }, h('img', { src: thumb(id), alt: '' }))))) }
   const body = h('div', { class: 'editor' }, h('header', { class: 'bar' }, iconButton('back', 'Back to decks', () => leave()), name, iconButton('more', 'Deck options', menu)), top, tabs, list, pool)

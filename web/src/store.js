@@ -28,7 +28,7 @@ export function clean(raw) {
   s.owned = counts(s.owned, known)
   s.replays = (Array.isArray(s.replays) ? s.replays : []).filter(valid).slice(0, 20)
   s.packs = { opened: s.packs?.opened || {}, pulls: counts(s.packs?.pulls) }
-  s.decks = (Array.isArray(s.decks) ? s.decks : []).filter(d => d && d.id).map(d => ({ id: String(d.id), name: String(d.name || 'Deck'), pool: d.pool === 'mine' ? 'mine' : 'all', cover: byId[d.cover] ? d.cover : '', cards: counts(d.cards), edited: d.edited || 0 }))
+  s.decks = (Array.isArray(s.decks) ? s.decks : []).filter(d => d && d.id).map(d => ({ id: String(d.id), name: String(d.name || 'Deck'), pool: d.pool === 'mine' ? 'mine' : 'all', cover: byId[d.cover] ? d.cover : '', cards: counts(d.cards), edited: d.edited || 0, ...(d.sticker && typeof d.sticker === 'object' ? { sticker: d.sticker.pack ? { pack: String(d.sticker.pack) } : Number.isInteger(d.sticker.shop) ? { shop: d.sticker.shop } : { art: byId[d.sticker.art] ? d.sticker.art : '', paper: String(d.sticker.paper || '') } } : {}) }))
   return s
 }
 const native = globalThis.Native
