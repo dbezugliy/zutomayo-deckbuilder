@@ -24,11 +24,13 @@ export function clean(raw) {
   if (!['slow', 'auto', 'fast', 'step'].includes(s.pace)) s.pace = 'auto'
   s.v = 8; delete s.record // Wins and losses are not kept.
   s.name = String(s.name || '').slice(0, 16)
+  s.sticker ||= (Array.isArray(s.decks) ? s.decks : []).find(d => d?.sticker)?.sticker || null // For a day they belonged to decks.
+  s.sticker = s.sticker && typeof s.sticker === 'object' ? { ...s.sticker } : null
   if (!COLOURS.some(c => c[0] === s.colour)) s.colour = 'purple'
   s.owned = counts(s.owned, known)
   s.replays = (Array.isArray(s.replays) ? s.replays : []).filter(valid).slice(0, 20)
   s.packs = { opened: s.packs?.opened || {}, pulls: counts(s.packs?.pulls) }
-  s.decks = (Array.isArray(s.decks) ? s.decks : []).filter(d => d && d.id).map(d => ({ id: String(d.id), name: String(d.name || 'Deck'), pool: d.pool === 'mine' ? 'mine' : 'all', cover: byId[d.cover] ? d.cover : '', cards: counts(d.cards), edited: d.edited || 0, ...(d.sticker && typeof d.sticker === 'object' ? { sticker: d.sticker.pack ? { pack: String(d.sticker.pack) } : Number.isInteger(d.sticker.shop) ? { shop: d.sticker.shop } : { art: byId[d.sticker.art] ? d.sticker.art : '', paper: String(d.sticker.paper || '') } } : {}) }))
+  s.decks = (Array.isArray(s.decks) ? s.decks : []).filter(d => d && d.id).map(d => ({ id: String(d.id), name: String(d.name || 'Deck'), pool: d.pool === 'mine' ? 'mine' : 'all', cover: byId[d.cover] ? d.cover : '', cards: counts(d.cards), edited: d.edited || 0 }))
   return s
 }
 const native = globalThis.Native

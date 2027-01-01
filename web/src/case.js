@@ -1,8 +1,8 @@
 // The decks tab: a black menu with every deck by name, like the one on the official site, and the case of the chosen deck.
 // Move your finger to tilt the case, flick sideways for the next deck. Swipe up and the lid flips open under your finger,
-// the cards rise out of the case and you are in the deck.
+// the cards come up in the case and you are in the deck.
 import { h, icon } from './ui.js'
-import { best, changeSticker, deckTable, stickerFor } from './sticker.js'
+import { best, deckStats, deckTable } from './stats.js'
 import { buzz, byId, state } from './store.js'
 import { full, still } from './foil.js'
 import { check, DECK_SIZE } from './rules.js'
@@ -12,9 +12,9 @@ const glide = (ms, f, ease = k => k < .5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2)
 const url = p => `url(${new URL(p, document.baseURI)})`
 
 /** The case. bend(0..1) opens it: first the flap comes away from the front, then flap and top swing back together. */
-export function deckCase(cover, count, mark) {
+export function deckCase(cover, count) {
   const f = c => h('div', { class: 'dc-f ' + c }), cards = h('div', { class: 'dc-cards' }, Array.from({ length: Math.min(7, Math.ceil(count / 3)) }, (_, i) => h('i', { style: `--i:${i};${i ? '' : cover ? `background-image:${url(full(cover))}` : ''}` })))
-  const front = f('front'), el = h('div', { class: 'dc' }, f('back'), f('left'), f('right'), f('floor'), f('in'), cards, front, h('div', { class: 'dc-top' }, h('i'), h('i'), h('div', { class: 'dc-flap' }, h('i'), h('i', {}, mark))))
+  const front = f('front'), el = h('div', { class: 'dc' }, f('back'), f('left'), f('right'), f('floor'), f('in'), cards, front, h('div', { class: 'dc-top' }, h('i'), h('i'), h('div', { class: 'dc-flap' }, h('i'), h('i'))))
   el.bend = o => { const a = Math.min(1, o / .5), b = Math.max(0, (o - .42) / .58); el.style.setProperty('--flap', `${-90 + a * 104}deg`); el.style.setProperty('--top', `${-90 + b * 118}deg`) }; el.bend(0)
   return el
 }
@@ -34,17 +34,15 @@ export function spotlight(list, at, { open, add, chose }) {
   function set(way) {
     const d = list[i]; turn++; names.forEach((n, k) => n.setAttribute('aria-current', String(k === i))); const now = names[i]; if (now) rows.scrollTo({ top: now.offsetTop - rows.clientHeight / 2 + now.offsetHeight / 2, behavior: way && !still() ? 'smooth' : 'instant' })
     if (!d) { stage.setAttribute('aria-label', 'New deck'); spot.replaceChildren(h('div', { class: 'spot-new' }, icon('plus', 34))); facts.replaceChildren(h('p', {}, 'No decks yet'), h('p', {}, '20 cards,'), h('p', {}, 'at most 2 the same')); sums.replaceChildren(); return }
-    chose(d); const c = check(d, byId, state.owned), ids = best(d), n = Math.min(5, ids.length)
+    chose(d); const c = check(d, byId, state.owned), ids = best(d)
     stage.setAttribute('aria-label', `${d.name}, ${c.n} of ${DECK_SIZE} cards. Open`)
-    facts.replaceChildren(h('p', {}, `${c.chars} Characters`), h('p', {}, `${c.n - c.chars} Enchants`), h('p', { class: c.legal ? 'ok' : 'todo' }, c.legal ? 'Ready to play' : c.n < DECK_SIZE ? `${c.n} of ${DECK_SIZE} cards` : 'Needs a look'), h('button', { class: 'swap-sticker', onclick: () => changeSticker(d, () => set(0)) }, 'Change sticker')); sums.replaceChildren(deckTable(d))
-    // The cards that rise when the lid opens: the best one in the middle, the next ones beside it, left and right in turn.
-    const fan = ids.slice(0, n).map((id, k) => { const side = (k + 1 >> 1) * (k % 2 ? -1 : 1), a = (side + (n % 2 ? 0 : .5)) * 24, r = a * Math.PI / 180; return h('div', { class: 'case-card', style: `--x:${(92 + Math.sin(r) * 92).toFixed(1)};--y:${(150 - Math.cos(r) * 92).toFixed(1)};--a:${(a * .8).toFixed(1)}deg;z-index:${5 - Math.abs(side)}` }, h('img', { src: full(id), alt: '', draggable: false })) })
-    box = deckCase(ids[0], c.n, stickerFor(d)); x = y = X = Y = 0; lie()
-    spot.replaceChildren(h('div', { class: 'floor-shade' }), ...fan, h('div', { class: 'main-case' }, box))
+    facts.replaceChildren(c.legal ? '' : h('p', { class: 'todo' }, c.n < DECK_SIZE ? `${c.n} of ${DECK_SIZE} cards` : 'Needs a look'), deckStats(d)); sums.replaceChildren(deckTable(d))
+    box = deckCase(ids[0], c.n); x = y = X = Y = 0; lie()
+    spot.replaceChildren(h('div', { class: 'floor-shade' }), h('div', { class: 'main-case' }, box))
     el.classList.remove('enter'); lid(0); if (!way) return
     spot.style.setProperty('--from', `${way * 60}px`); spot.classList.remove('come'); void spot.offsetWidth; spot.classList.add('come')
   }
-  /** Opens the lid as far as o, 0 to 1; the cards rise out of the case with it. */
+  /** Opens the lid as far as o, 0 to 1. */
   function lid(o) { bend = o; box.bend(o); el.style.setProperty('--lid', o.toFixed(3)) }
   const drop = ms => { const o = bend, my = turn; if (o) glide(ms, k => { if (my === turn && !busy) lid(o * (1 - k)) }).then(() => { if (my === turn && !busy) sfx.press() }) }
   function pick(k, way) { if (busy || k === i || !list[k]) return; i = k; buzz(8); sfx.slide(); set(Math.sign(way)) }

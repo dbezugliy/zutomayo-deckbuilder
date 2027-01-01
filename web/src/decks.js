@@ -6,7 +6,6 @@ import { thumb } from './foil.js'
 import { view } from './viewer.js'
 import { buildDeck, STYLES, SONGS } from './battle/ai.js'
 import { spotlight } from './case.js'
-import { changeSticker } from './sticker.js'
 
 /** Twenty marks around a dial, one for each card in the deck. */
 export function dial(n, size = 64) {
@@ -82,7 +81,7 @@ function edit(d, done, adding = false) {
   function show(add) { adding = add; tabs.replaceChildren(seg([[false, 'Deck'], [true, 'Add cards']], add, show, 'View')); list.hidden = add; pool.hidden = !add; add ? pool.draw() : deckList(); body.scrollTop = 0 }
   const menu = () => sheet(d.name, close => h('div', { class: 'menu' },
     h('p', {}, 'Build from'), seg([['all', 'All cards'], ['mine', 'Only my cards']], d.pool, v => { setPool(v) }, 'Build from'),
-    [['Change sticker', () => { close(); changeSticker(d, () => {}) }], ['Choose cover card', () => { close(); cover() }], ['Copy as text', () => { copy(`${d.name}\n${toText(d.cards, byId)}`); close(); toast('Copied') }], ['Duplicate', () => { const n = newDeck(d.name + ' copy', d.pool); n.cards = { ...d.cards }; n.cover = d.cover; save(); close(); toast('Duplicated') }],
+    [['Choose cover card', () => { close(); cover() }], ['Copy as text', () => { copy(`${d.name}\n${toText(d.cards, byId)}`); close(); toast('Copied') }], ['Duplicate', () => { const n = newDeck(d.name + ' copy', d.pool); n.cards = { ...d.cards }; n.cover = d.cover; save(); close(); toast('Duplicated') }],
       ['Delete deck', () => { close(); ask('Delete this deck?', `“${d.name}” will be gone for good.`, 'Delete', () => { state.decks.splice(state.decks.indexOf(d), 1); save(); leave() }) }]].map(([t, f]) => h('button', { onclick: f }, t))))
   const cover = () => { const ids = Object.keys(d.cards); if (!ids.length) return toast('Add cards first'); sheet('Cover card', close => h('div', { class: 'grid scroll' }, ids.map(id => h('button', { class: 'pic', 'aria-label': byId[id].name, onclick: () => { d.cover = id; changed(); close() } }, h('img', { src: thumb(id), alt: '' }))))) }
   const body = h('div', { class: 'editor' }, h('header', { class: 'bar' }, iconButton('back', 'Back to decks', () => leave()), name, iconButton('more', 'Deck options', menu)), top, tabs, list, pool)

@@ -53,6 +53,8 @@ class MainActivity : ComponentActivity() {
             settings.allowContentAccess = false
             settings.mediaPlaybackRequiresUserGesture = false
             settings.textZoom = 100
+            settings.minimumFontSize = 1 // Or anything under 8 is drawn bigger than asked and runs over its edges.
+            settings.minimumLogicalFontSize = 1
             webViewClient = object : WebViewClientCompat() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? = assets.shouldInterceptRequest(request.url)
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = request.url.host != HOST

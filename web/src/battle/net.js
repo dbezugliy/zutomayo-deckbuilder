@@ -36,7 +36,7 @@ export class Room {
     else this.tell({ t: 'who' }) // A friend who connected first said hello to nobody, so ask.
   }
   have() { let k = 0; while (k in this.got) k++; return k }
-  hello() { this.tell({ t: 'hi', v: PROTO, cards: Object.keys(this.byId).length, name: this.me.name, ids: this.me.ids }) }
+  hello() { this.tell({ t: 'hi', v: PROTO, cards: Object.keys(this.byId).length, name: this.me.name, ids: this.me.ids, sticker: this.me.sticker }) }
   legal(ids) { if (!Array.isArray(ids) || ids.length !== 20 || ids.some(id => typeof id !== 'string' || !Object.hasOwn(this.byId, id))) return false; const cards = {}; for (const id of ids) cards[id] = (cards[id] || 0) + 1; return check({ cards, pool: 'all' }, this.byId, {}).legal }
 
   read(o, id) {
@@ -64,10 +64,10 @@ export class Room {
     if (o.t === 'a' && o.m === this.m && Number.isInteger(o.k) && o.k >= 0 && o.k < 5000 && !(o.k in this.got)) { this.got[o.k] = o.v; this.wait[o.k]?.(o.v) }
     if (o.t === 'sum' && o.m === this.m) this.compare(o.turn, 1, o.h)
   }
-  meet(o, id) { this.foeId = id; this.foe = String(o.name || '').replace(/\s+/g, ' ').trim().slice(0, 16) || 'Friend'; this.foeIds = o.ids; this.up = true; this.last = Date.now() }
+  meet(o, id) { this.foeId = id; this.foe = String(o.name || '').replace(/\s+/g, ' ').trim().slice(0, 16) || 'Friend'; this.foeIds = o.ids; this.foeSticker = o.sticker; this.up = true; this.last = Date.now() }
   /** The host deals: one number shuffles both decks the same way on both phones. */
   go() { this.m++; this.seed = crypto.getRandomValues(new Uint32Array(1))[0] >>> 1; this.free = this.me.free; this.fresh(); this.foeQuit = false; this.deal(); this.on('ready') }
-  deal() { this.tell({ t: 'go', v: PROTO, m: this.m, seed: this.seed, free: this.free, name: this.me.name, ids: this.me.ids }) }
+  deal() { this.tell({ t: 'go', v: PROTO, m: this.m, seed: this.seed, free: this.free, name: this.me.name, ids: this.me.ids, sticker: this.me.sticker }) }
 
   /** Your next answer, and the friend's answer number k. */
   mine(v) { const k = this.sent.push(v === undefined ? null : v) - 1; const m = this.m, say = () => { if (this.m === m) this.tell({ t: 'a', m, k, v: this.sent[k] }) }; say(); setTimeout(say, 600) } // Twice, so one lost message costs nobody a wait.

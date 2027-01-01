@@ -1,6 +1,8 @@
 import { cards, byId, state, save } from '../store.js'
 import { h, icon, iconButton, button, ask, sheet, toast } from '../ui.js'
-import { changeSticker, CPU, FRIEND, sticker, stickerFor } from '../sticker.js'
+import { changeSticker, cpuSticker, look, mySticker, sticker, tidySticker, UNKNOWN } from '../sticker.js'
+import { best } from '../stats.js'
+import { thumb } from '../foil.js'
 import { versus, crest } from './versus.js'
 import { Room } from './net.js'
 import { makeCode, readCode } from './relay.js'
@@ -21,19 +23,19 @@ export function lobby(settings) {
   const mine = d => ({ id: d.id, name: d.name, ids: list(d) }), pause = ms => new Promise(r => setTimeout(r, ms))
   /** Against the computer: the slash comes down, the table is laid behind it, and it opens again. */
   async function start(d) {
-    if (busy) return; busy = true; let off = false; const v = versus({ me: d.name, foe: 'CPU', sub: LEVELS[state.level] }, () => { off = true; busy = false })
+    if (busy) return; busy = true; let off = false; const v = versus({ me: state.name || d.name, foe: 'CPU', sub: LEVELS[state.level], mine: mySticker(), theirs: sticker(cpuSticker()) }, () => { off = true; busy = false })
     await v.shut; if (off) return; const cpu = cpuDeck(state.level); await pause(40); arena({ mine: mine(d), cpu, level: state.level, g: null }, draw); await pause(1150); await v.open(); busy = false
   }
   /** Against a friend the slash stays down until both phones have found each other. */
   function connect(d, code) {
     if (busy) return; busy = true; let r = null
-    const v = versus({ me: state.name || d.name, foe: '', sub: '' }, () => { busy = false; clearTimeout(slow); if (r && !r.started) r.end() })
+    const v = versus({ me: state.name || d.name, foe: '', sub: '', mine: mySticker() }, () => { busy = false; clearTimeout(slow); if (r && !r.started) r.end() })
     const slow = code && setTimeout(() => { if (r && !r.started && !r.failed) v.say('Nobody with this code yet. Check it, and that your friend still has it on screen.') }, 12000), hosting = !code; code ||= makeCode()
     v.say('Connecting…'); if (hosting) v.code(`${code.slice(0, 4)} ${code.slice(4)}`)
-    r = new Room(hosting ? 'host' : 'join', code, { name: state.name || (hosting ? 'Player 1' : 'Player 2'), ids: list(d), free: state.free }, byId, async (what, detail) => {
+    r = new Room(hosting ? 'host' : 'join', code, { name: state.name || (hosting ? 'Player 1' : 'Player 2'), ids: list(d), free: state.free, sticker: look() }, byId, async (what, detail) => {
       if (what === 'relays') v.say(detail ? hosting ? 'Waiting for your friend…' : 'Looking for your friend…' : 'Connecting…')
       if (what === 'refused') { r.failed = true; v.say(detail) }
-      if (what === 'ready') { r.started = true; clearTimeout(slow); arena({ mine: mine(d), room: r, g: null }, draw); v.met(r.foe); await v.shut; await pause(1400); await v.open(); busy = false }
+      if (what === 'ready') { r.started = true; clearTimeout(slow); arena({ mine: mine(d), room: r, g: null }, draw); v.met(r.foe, sticker(tidySticker(r.foeSticker) || UNKNOWN, r.foe)); await v.shut; await pause(1400); await v.open(); busy = false }
     })
   }
   function join(d) {
@@ -44,7 +46,7 @@ export function lobby(settings) {
       return [h('p', {}, 'Type the code from your friend\'s phone.'), f, note, h('div', { class: 'row end' }, button('Cancel', () => close()), go)]
     })
   }
-  const change = ready => sheet('Your deck', close => h('div', { class: 'scroll' }, h('div', { class: 'deck-list', role: 'radiogroup', 'aria-label': 'Your deck' }, ready.map(d => h('button', { class: 'deck' + (d.id === chosen ? ' on' : ''), role: 'radio', 'aria-checked': String(d.id === chosen), onclick: () => { chosen = d.id; close(); draw() } }, h('span', { class: 'deck-mark' }, stickerFor(d)), h('span', { class: 'words' }, h('b', {}, d.name), h('span', {}, d.id === chosen ? 'Selected' : 'Tap to use')), dial(20, 48)))),
+  const change = ready => sheet('Your deck', close => h('div', { class: 'scroll' }, h('div', { class: 'deck-list', role: 'radiogroup', 'aria-label': 'Your deck' }, ready.map(d => h('button', { class: 'deck' + (d.id === chosen ? ' on' : ''), role: 'radio', 'aria-checked': String(d.id === chosen), onclick: () => { chosen = d.id; close(); draw() } }, h('span', { class: 'cover', style: `background-image:url(${thumb(best(d)[0])})` }), h('span', { class: 'words' }, h('b', {}, d.name), h('span', {}, d.id === chosen ? 'Selected' : 'Tap to use')), dial(20, 48)))),
     ready.length < state.decks.length ? h('p', { class: 'quiet' }, 'Only decks with 20 cards can battle.') : '', h('div', { class: 'row end' }, button('Auto-build a deck', () => { close(); build() }))))
   const discard = () => ask('Discard this match?', `Your match with “${state.match.mine.name}” against the CPU will be gone.`, 'Discard', () => { state.match = null; save(); draw() })
   const build = () => autoBuild(d => { chosen = d.id; draw() })
@@ -61,12 +63,12 @@ export function lobby(settings) {
       h('div', { class: 'duel' }, h('div', { class: 'duel-in' },
         h('img', { class: 'duel-girl luna', src: 'battle/luna.webp', alt: '', draggable: false }), h('img', { class: 'duel-girl sun', src: 'battle/sun.webp', alt: '', draggable: false }),
         h('img', { class: 'duel-orbs', src: 'battle/orbs.webp', alt: '', draggable: false }),
-        h('button', { class: 'shield', onclick: fight, 'aria-label': d ? 'Battle. Tap to start' : 'Build a deck first' }, crest(), h('b', {}, 'BATTLE'), h('span', {}, !d ? 'Build a deck first' : !friend ? 'Tap to start' : role === 'host' ? 'Tap to host' : 'Tap to join'), h('em', {}, 'VS')),
-        h('button', { class: 'duelist duel-you', onclick: () => d ? changeSticker(d, draw) : build(), 'aria-label': d ? `Your deck: ${d.name}. Change its sticker` : 'Build a deck' }, h('i', {}, 'YOU'), d ? stickerFor(d) : h('span', { class: 'no-deck' }, icon('plus', 26)), h('b', {}, d ? d.name : 'No deck yet')),
-        h('div', { class: 'duelist duel-foe' }, h('i', {}, 'RIVAL'), sticker('', friend ? FRIEND : CPU), h('b', {}, friend ? 'Friend' : 'CPU')))),
+        h('button', { class: 'shield', onclick: fight, 'aria-label': d ? 'Battle. Tap to start' : 'Build a deck first' }, crest(), h('b', {}, 'BATTLE'), h('span', {}, !d ? 'Build a deck first' : !friend ? 'Tap to start' : role === 'host' ? 'Tap to host' : 'Tap to join'), h('em', {}, 'VS'))),
+        h('button', { class: 'duelist duel-you', onclick: () => changeSticker(draw), 'aria-label': 'Your sticker. Change it' }, h('i', {}, 'YOU'), mySticker(), h('b', {}, d ? d.name : 'No deck yet')),
+        h('div', { class: 'duelist duel-foe' }, h('i', {}, 'RIVAL'), sticker(friend ? UNKNOWN : cpuSticker()), h('b', {}, friend ? 'Human' : 'CPU'))),
       h('h1', { class: 'logo', 'aria-label': 'Battle' }), iconButton('gear', 'Settings', settings),
       m && h('div', { class: 'unfinished' }, h('button', { onclick: () => arena(state.match, draw) }, h('span', {}, `Match in progress, turn ${m.g.turn + 1}`), h('b', {}, 'Continue')), iconButton('close', 'Discard this match', discard)),
-      choose('Opponent', [['cpu', 'CPU'], ['friend', 'A friend']], state.rival, v => { state.rival = v }),
+      choose('Opponent', [['cpu', 'CPU'], ['friend', 'Human']], state.rival, v => { state.rival = v }),
       friend ? h('div', { class: 'friend-row' }, name, choose('Host or join', [['host', 'Host'], ['join', 'Join']], role, v => { role = v })) : choose('Difficulty', LEVELS.map((t, k) => [k, t]), state.level, v => { state.level = v }, v => v + 1),
       h('div', { class: 'lobby-acts' }, h('button', { onclick: replays }, 'Replays'), h('button', { onclick: change_ }, ready.length ? 'Change deck' : 'Auto-build a deck'))].filter(Boolean))
   }
